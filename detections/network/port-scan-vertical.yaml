@@ -1,0 +1,42 @@
+id: 379008bb-c3d1-5c3d-a62f-cd4479389007
+name: Network - Vertical port scan against one host
+description: |
+  One source attempts 50+ distinct destination ports on a single host within 10 minutes (firewall
+  logs). Covers 'port scanning or reconnaissance'.
+
+  False positives: Vulnerability scanners - put their IPs in a watchlist and exclude.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: CEF
+    dataTypes:
+      - CommonSecurityLog
+queryFrequency: 10m
+queryPeriod: 10m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Discovery
+  - Reconnaissance
+relevantTechniques:
+  - T1046
+  - T1595.001
+query: |
+  CommonSecurityLog
+  | where isnotempty(DestinationPort)
+  | summarize Ports = dcount(DestinationPort), SamplePorts = make_set(DestinationPort, 20), Actions = make_set(DeviceAction, 5) by SourceIP, DestinationIP, bin(TimeGenerated, 10m)
+  | where Ports >= 50
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

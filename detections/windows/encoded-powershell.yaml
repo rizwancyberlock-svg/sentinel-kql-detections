@@ -1,0 +1,55 @@
+id: b8ae9d74-1abf-50ca-a799-96d9ffcb2f91
+name: Windows - PowerShell started with an encoded command
+description: |
+  Process creation (4688) of powershell.exe / pwsh.exe with -EncodedCommand (or any abbreviation such
+  as -enc or -e) followed by a Base64 blob. Requires command-line auditing in process creation events.
+
+  False positives: SCCM, Intune and some RMM agents use encoded commands. The Decoded column usually makes the verdict
+  obvious - allowlist by parent process.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - DefenseEvasion
+relevantTechniques:
+  - T1059.001
+  - T1027
+query: |
+  SecurityEvent
+  | where EventID == 4688
+  | where NewProcessName has_any ("powershell.exe", "pwsh.exe")
+  | where CommandLine matches regex @"(?i)\s[-/]e[a-z]*\s+[A-Za-z0-9+/=]{20,}"
+  | extend EncodedBlob = extract(@"(?i)\s[-/]e[a-z]*\s+([A-Za-z0-9+/=]{20,})", 1, CommandLine)
+  // -EncodedCommand is UTF-16LE: decode, then drop the interleaved null bytes
+  | extend Decoded = replace_string(base64_decode_tostring(EncodedBlob), "\u0000", "")
+  | project TimeGenerated, Computer, Account, ParentProcessName, NewProcessName, CommandLine, Decoded
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Account
+  - entityType: Process
+    fieldMappings:
+      - identifier: CommandLine
+        columnName: CommandLine
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

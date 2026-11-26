@@ -1,0 +1,46 @@
+id: f33de54e-a3be-5346-a0cf-034b6e170605
+name: Defender XDR - Alerts from three or more Defender products for the same user or device
+description: |
+  Within 24 hours, the same account or device appears in alerts from 3+ different Defender products
+  (Endpoint, Office 365, Identity, Cloud Apps, Entra ID Protection). Cross-product correlation like
+  this is the most reliable indicator of a real, multi-stage attack.
+
+  False positives: Very rare. If it fires, open the Defender XDR incident graph first.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - AlertInfo
+      - AlertEvidence
+queryFrequency: 1h
+queryPeriod: 1d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - LateralMovement
+relevantTechniques:
+  - T1078
+  - T1566
+query: |
+  AlertInfo
+  | join kind=inner (AlertEvidence | where EntityType in ("User", "Machine") | project AlertId, EntityType, AccountUpn, DeviceName) on AlertId
+  | extend Entity = iff(EntityType == "User", tolower(AccountUpn), tolower(DeviceName))
+  | where isnotempty(Entity)
+  | summarize Products = dcount(ServiceSource), ProductList = make_set(ServiceSource, 10), Alerts = make_set(Title, 20), MaxSeverity = max(Severity) by Entity, EntityType
+  | where Products >= 3
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Entity
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

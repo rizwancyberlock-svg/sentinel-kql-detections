@@ -1,0 +1,48 @@
+id: 6e8ccc2a-0b4e-5930-873a-6b5a7603c36d
+name: Endpoint - Backup or disk-image files deleted
+description: |
+  Deletion of backup and VM image files (.vbk, .vib, .vbm, .bak, .tib, .bkf, .vhd(x), .vmdk, .wbcat).
+  Attackers destroy backups before encryption so you have to pay - the 'backup file deletion' use
+  case.
+
+  False positives: Backup retention jobs (run by the backup software's own service). Deletions by cmd, PowerShell or
+  explorer are the interesting ones.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceFileEvents
+queryFrequency: 15m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+relevantTechniques:
+  - T1490
+  - T1485
+query: |
+  DeviceFileEvents
+  | where ActionType == "FileDeleted"
+  | where FileName matches regex @"(?i)\.(vbk|vib|vbm|bak|tib|bkf|vhd|vhdx|vmdk|wbcat|avhdx|qcow2)$"
+  | summarize Deleted = count(), Files = make_set(FileName, 20), Folders = make_set(FolderPath, 5) by DeviceName, InitiatingProcessFileName, InitiatingProcessAccountName, bin(TimeGenerated, 15m)
+  | where Deleted >= 3
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

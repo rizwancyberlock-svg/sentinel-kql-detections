@@ -1,0 +1,49 @@
+id: bfeaf1a4-496b-5887-97b8-48a0fba68265
+name: Entra ID - Token theft or session replay detected by ID Protection
+description: |
+  Entra ID Protection detections that indicate stolen tokens or replayed sessions (anomalous token,
+  token issuer anomaly, attacker-in-the-middle, adversary-in-the-middle). These are the signals behind
+  AiTM phishing and 'OAuth token replay' scenarios, and MFA does not stop them.
+
+  False positives: Low. Revoke the user's sessions (Revoke-MgUserSignInSession) - a password reset alone does not kill
+  stolen tokens.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectoryIdentityProtection
+    dataTypes:
+      - AADUserRiskEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+  - DefenseEvasion
+relevantTechniques:
+  - T1539
+  - T1550.001
+  - T1557
+query: |
+  let tokenRisks = dynamic(["anomalousToken", "tokenIssuerAnomaly", "attackerinTheMiddle", "adversaryInTheMiddle", "suspiciousAPITraffic", "riskyIPAddress"]);
+  AADUserRiskEvents
+  | where RiskEventType in~ (tokenRisks)
+  | project TimeGenerated, UserPrincipalName, RiskEventType, RiskLevel, RiskState, IpAddress, DetectionTimingType, Location
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

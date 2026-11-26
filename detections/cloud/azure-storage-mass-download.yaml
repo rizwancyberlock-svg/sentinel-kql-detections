@@ -1,0 +1,44 @@
+id: cbe06678-22d2-5668-b2ac-67bae385ddbd
+name: Azure - Mass blob download by one identity
+description: |
+  One identity or client downloads 1,000+ blobs or 5+ GB from a storage account within an hour. Covers
+  'mass data download from cloud storage' and 'data exfiltration via cloud sync abuse'.
+
+  False positives: Backup and analytics jobs. Account-key (AuthenticationType = AccountKey) or SAS access from an
+  unknown IP is the interesting part.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureStorageAccount
+    dataTypes:
+      - StorageBlobLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+  - Collection
+relevantTechniques:
+  - T1530
+  - T1537
+query: |
+  StorageBlobLogs
+  | where OperationName == "GetBlob" and toint(StatusCode) between (200 .. 299)
+  | extend ClientIP = tostring(split(CallerIpAddress, ":")[0]), Who = coalesce(RequesterUpn, tostring(column_ifexists("RequesterAppId", "")), AuthenticationType)
+  | summarize Blobs = count(), GBOut = round(sum(ResponseBodySize) / 1073741824.0, 2) by AccountName, Who, ClientIP, AuthenticationType, bin(TimeGenerated, 1h)
+  | where Blobs >= 1000 or GBOut >= 5
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ClientIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

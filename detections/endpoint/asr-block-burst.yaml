@@ -1,0 +1,49 @@
+id: 86974dc8-3316-5b99-b70c-599f0ff5d6d2
+name: Endpoint - Burst of Attack Surface Reduction blocks on one device
+description: |
+  Five or more ASR rule blocks on one device within an hour (Office child process, credential theft
+  from LSASS, obfuscated scripts, Win32 API from macros...). One block is a prevented event; a burst
+  is someone actively trying.
+
+  False positives: A newly enforced ASR rule colliding with a business macro. Check if many devices show the same rule
+  at once (policy issue) or one device (attack).
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - DefenseEvasion
+relevantTechniques:
+  - T1204.002
+  - T1059
+query: |
+  DeviceEvents
+  | where ActionType startswith "Asr" and ActionType endswith "Blocked"
+  | summarize Blocks = count(), Rules = make_set(ActionType, 10), Processes = make_set(InitiatingProcessFileName, 10), Files = make_set(FileName, 10)
+      by DeviceName, InitiatingProcessAccountName, bin(TimeGenerated, 1h)
+  | where Blocks >= 5
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

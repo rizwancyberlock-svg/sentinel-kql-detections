@@ -1,0 +1,58 @@
+id: 40918e0b-9ce9-5972-9a35-2e0e50cce0f6
+name: Entra ID - MFA push fatigue (repeated MFA denials for one user)
+description: |
+  Five or more MFA denials or timeouts (500121) for one user inside 15 minutes. The attacker already
+  has the password and is spamming push prompts hoping the user taps Approve. ApprovedAfterFatigue =
+  true means a sign-in succeeded in the same window: treat that as a compromised account. Number
+  matching in Microsoft Authenticator is the real fix.
+
+  False positives: A user with a broken or replaced phone. Check whether the source IPs belong to the user's normal
+  locations.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 15m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1621
+query: |
+  // 500121 = MFA denied / timed out / not completed. (50074 is NOT used: it is the normal
+  // "MFA required" interrupt every user sees before a prompt, and would fire constantly.)
+  SigninLogs
+  | where ResultType in ("500121", "0")
+  | summarize
+      MfaFailures = countif(ResultType == "500121"),
+      Successes = countif(ResultType == "0"),
+      SourceIPs = make_set_if(IPAddress, ResultType == "500121", 10),
+      Apps = make_set(AppDisplayName, 10),
+      LastAttempt = max(TimeGenerated)
+      by UserPrincipalName, bin(TimeGenerated, 15m)
+  | where MfaFailures >= 5
+  | extend ApprovedAfterFatigue = Successes > 0
+  | extend FirstIP = tostring(SourceIPs[0])
+  | project TimeGenerated, UserPrincipalName, MfaFailures, ApprovedAfterFatigue, SourceIPs, FirstIP, Apps, LastAttempt
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: FirstIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

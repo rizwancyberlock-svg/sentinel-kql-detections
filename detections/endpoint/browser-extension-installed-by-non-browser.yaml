@@ -1,0 +1,48 @@
+id: fb836dc7-242e-5c6d-98f5-2c9386aa2bfc
+name: Endpoint - Browser extension written by a non-browser process
+description: |
+  Files written into Chrome/Edge/Brave extension folders by something other than the browser itself.
+  Malicious extensions installed this way steal session cookies and bypass MFA.
+
+  False positives: Enterprise software that side-loads its own extension (password managers, DLP). Manage extensions
+  centrally and alert on everything else.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceFileEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - CredentialAccess
+relevantTechniques:
+  - T1176
+  - T1539
+query: |
+  DeviceFileEvents
+  | where ActionType == "FileCreated"
+  | where FolderPath has_any (@"\Google\Chrome\User Data\", @"\Microsoft\Edge\User Data\", @"\BraveSoftware\Brave-Browser\User Data\") and FolderPath has @"\Extensions\"
+  | where InitiatingProcessFileName !in~ ("chrome.exe", "msedge.exe", "brave.exe", "msedgewebview2.exe", "GoogleUpdate.exe", "MicrosoftEdgeUpdate.exe", "setup.exe")
+  | summarize Files = count(), Extensions = make_set(extract(@"\\Extensions\\([a-p]{32})", 1, FolderPath), 5) by DeviceName, InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

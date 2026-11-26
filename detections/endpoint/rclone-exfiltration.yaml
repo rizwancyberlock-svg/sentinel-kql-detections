@@ -1,0 +1,51 @@
+id: 9aae22f9-ee2f-5f20-8d8a-4dc9a8595d7a
+name: Endpoint - Rclone or MEGA tooling used to copy data to cloud storage
+description: |
+  Rclone (often renamed) or MEGAcmd copying data out. The most common exfiltration tool in double-
+  extortion ransomware cases. Matches on command-line flags as well as the file name, so renamed
+  binaries are caught too.
+
+  False positives: IT teams using rclone for sanctioned migrations. Should be rare on servers.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+relevantTechniques:
+  - T1567.002
+query: |
+  DeviceProcessEvents
+  | where FileName =~ "rclone.exe"
+      or ProcessVersionInfoOriginalFileName =~ "rclone.exe"
+      or (ProcessCommandLine has_any (" copy ", " sync ", " move ") and ProcessCommandLine has_any ("--config", "--transfers", "--multi-thread-streams", "mega:", "remote:"))
+      or FileName in~ ("mega-put.exe", "megacmd.exe", "megacmdserver.exe")
+  | project TimeGenerated, DeviceName, AccountName, FileName, ProcessVersionInfoOriginalFileName, ProcessCommandLine, InitiatingProcessFileName
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+  - entityType: Process
+    fieldMappings:
+      - identifier: CommandLine
+        columnName: ProcessCommandLine
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

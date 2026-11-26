@@ -1,0 +1,42 @@
+id: cf6e4bbe-3e28-5541-bb93-5ce26ddfae20
+name: Azure - Mass blob deletion or overwrite (cloud ransomware)
+description: |
+  500+ blob deletions or overwrites by one identity within an hour. Cloud-native ransomware encrypts
+  or deletes objects directly in storage; soft delete and versioning are what save you.
+
+  False positives: Lifecycle jobs and data pipelines. Enable soft delete + versioning regardless.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureStorageAccount
+    dataTypes:
+      - StorageBlobLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+relevantTechniques:
+  - T1485
+  - T1486
+query: |
+  StorageBlobLogs
+  | where OperationName in ("DeleteBlob", "PutBlob", "PutBlockList", "SetBlobTier") and toint(StatusCode) between (200 .. 299)
+  | extend ClientIP = tostring(split(CallerIpAddress, ":")[0]), Who = coalesce(RequesterUpn, AuthenticationType)
+  | summarize Deletes = countif(OperationName == "DeleteBlob"), Writes = countif(OperationName != "DeleteBlob") by AccountName, Who, ClientIP, AuthenticationType, bin(TimeGenerated, 1h)
+  | where Deletes >= 500 or (Writes >= 2000 and AuthenticationType in ("AccountKey", "SAS"))
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ClientIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

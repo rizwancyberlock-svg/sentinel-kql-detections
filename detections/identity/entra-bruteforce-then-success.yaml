@@ -1,0 +1,54 @@
+id: 3d266461-a5f5-531e-af16-8abdd8ef4c6b
+name: Entra ID - Brute force against an account followed by a successful sign-in
+description: |
+  10+ failures for one account followed by a success for the same account within an hour. Treat as
+  compromised unless the success came from the user's usual device.
+
+  False positives: User forgot the password, retried, then remembered it. If SuccessIPs differ from FailureIPs it is
+  much more suspicious.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+  - InitialAccess
+relevantTechniques:
+  - T1110.001
+  - T1078.004
+query: |
+  SigninLogs
+  | where ResultType in ("50126", "50053", "0")
+  | summarize
+      Failures = countif(ResultType != "0"),
+      FirstFailure = minif(TimeGenerated, ResultType != "0"),
+      LastSuccess = maxif(TimeGenerated, ResultType == "0"),
+      FailureIPs = make_set_if(IPAddress, ResultType != "0", 10),
+      SuccessIPs = make_set_if(IPAddress, ResultType == "0", 10)
+      by UserPrincipalName
+  | where Failures >= 10 and isnotempty(LastSuccess) and LastSuccess > FirstFailure
+  | extend SuccessIP = tostring(SuccessIPs[0])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SuccessIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

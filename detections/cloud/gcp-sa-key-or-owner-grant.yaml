@@ -1,0 +1,48 @@
+id: cd563c93-11fb-587d-85ce-95e83b66e7cd
+name: Google Cloud - Service account key created or Owner/Editor granted
+description: |
+  A user-managed service account key was created, or an IAM policy now grants roles/owner,
+  roles/editor or iam.serviceAccountTokenCreator. The two most common GCP persistence and escalation
+  moves.
+
+  False positives: Terraform service accounts. Enforce iam.disableServiceAccountKeyCreation org policy.
+severity: High
+requiredDataConnectors:
+  - connectorId: GCPAuditLogsDefinition
+    dataTypes:
+      - GCPAuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1098.001
+  - T1098.003
+query: |
+  GCPAuditLogs
+  | where MethodName has "CreateServiceAccountKey"
+      or (MethodName has "SetIamPolicy" and tostring(Request) has_any ("roles/owner", "roles/editor", "roles/iam.serviceAccountTokenCreator", "roles/iam.serviceAccountKeyAdmin"))
+  | extend CallerIP = tostring(RequestMetadata.callerIp)
+  | project TimeGenerated, MethodName, PrincipalEmail, CallerIP, ProjectId, GCPResourceName
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: PrincipalEmail
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,50 @@
+id: 22aeaefe-857c-5f38-ac41-c2f17647a4f5
+name: Defender for Office 365 - Phishing email delivered to the inbox
+description: |
+  A message that Defender for Office 365 classified as phish was still delivered (DeliveryAction
+  Delivered, inbox or folder). The 'phishing email detection' use case done properly: blocked phish is
+  noise, delivered phish is an incident.
+
+  False positives: Overrides in user or tenant allow lists cause delivered phish - review and remove those allow
+  entries.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - EmailEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1566.001
+  - T1566.002
+query: |
+  EmailEvents
+  | where EmailDirection == "Inbound"
+  | where ThreatTypes has "Phish"
+  | where DeliveryAction == "Delivered" and DeliveryLocation in ("Inbox/folder", "Shared")
+  | summarize Recipients = dcount(RecipientEmailAddress), RecipientList = make_set(RecipientEmailAddress, 50), Subjects = make_set(Subject, 5), FirstSeen = min(TimeGenerated)
+      by SenderFromAddress, SenderFromDomain, SenderIPv4, NetworkMessageId
+  | extend FirstRecipient = tostring(RecipientList[0])
+entityMappings:
+  - entityType: Mailbox
+    fieldMappings:
+      - identifier: MailboxPrimaryAddress
+        columnName: FirstRecipient
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SenderIPv4
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

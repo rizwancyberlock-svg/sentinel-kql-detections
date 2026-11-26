@@ -1,0 +1,45 @@
+id: bfb9c64a-23d0-5746-a7ba-379a884b4969
+name: Azure - Mass deletion of resources by one caller
+description: |
+  25+ successful delete operations by one caller within an hour. Destructive attacks against cloud
+  estates (and very bad automation) look like this.
+
+  False positives: Environment teardown pipelines. Resource locks prevent accidental and malicious deletion alike.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+relevantTechniques:
+  - T1485
+query: |
+  AzureActivity
+  | where OperationNameValue endswith "/DELETE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | summarize Deletes = count(), ResourceTypes = make_set(tostring(split(OperationNameValue, "/")[1]), 10), Groups = make_set(ResourceGroup, 10) by Caller, CallerIpAddress, bin(TimeGenerated, 1h)
+  | where Deletes >= 25
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

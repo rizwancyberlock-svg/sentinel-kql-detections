@@ -1,0 +1,62 @@
+id: 2351fcc9-c057-59ba-87f2-2c27a7d3b77e
+name: Endpoint - Critical registry persistence or defense-evasion key modified
+description: |
+  Writes to registry locations that should almost never change: Image File Execution Options
+  debuggers, Winlogon Shell/Userinit, LSA authentication/security packages, AppInit_DLLs, Defender
+  policy disablement, and RDP enablement. Covers 'unusual registry modifications' with high fidelity.
+
+  False positives: GPO-driven RDP enablement and some accessibility software. WDigest and LSA changes are almost always
+  malicious.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceRegistryEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - DefenseEvasion
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1546.012
+  - T1547.004
+  - T1547.005
+  - T1546.010
+  - T1562.001
+  - T1112
+query: |
+  DeviceRegistryEvents
+  | where ActionType == "RegistryValueSet"
+  | extend Category = case(
+      RegistryKey has @"\Image File Execution Options\" and RegistryValueName in~ ("Debugger", "GlobalFlag"), "IFEO debugger",
+      RegistryKey has @"\Winlogon" and RegistryValueName in~ ("Shell", "Userinit", "Notify"), "Winlogon hijack",
+      RegistryKey has @"\Control\Lsa" and RegistryValueName in~ ("Authentication Packages", "Security Packages", "Notification Packages", "RunAsPPL", "DisableRestrictedAdmin"), "LSA tampering",
+      RegistryValueName =~ "AppInit_DLLs", "AppInit DLLs",
+      RegistryKey has @"\Policies\Microsoft\Windows Defender" and RegistryValueName in~ ("DisableAntiSpyware", "DisableRealtimeMonitoring", "DisableBehaviorMonitoring"), "Defender disabled by policy",
+      RegistryKey has @"\Control\Terminal Server" and RegistryValueName =~ "fDenyTSConnections" and RegistryValueData == "0", "RDP enabled",
+      RegistryKey has @"\WDigest" and RegistryValueName =~ "UseLogonCredential" and RegistryValueData == "1", "WDigest cleartext creds enabled",
+      "")
+  | where isnotempty(Category)
+  | project TimeGenerated, DeviceName, Category, RegistryKey, RegistryValueName, RegistryValueData, InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

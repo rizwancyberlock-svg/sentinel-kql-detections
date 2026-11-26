@@ -1,0 +1,47 @@
+id: f963e9d1-6f1b-5926-8c82-4e6d2637ed34
+name: Endpoint - Consumer VPN or anonymizer client in use
+description: |
+  Network activity from known consumer VPN and anonymizer clients (NordVPN, ExpressVPN, ProtonVPN,
+  Psiphon, Tor, Windscribe, Hotspot Shield...). Covers 'endpoint connections to non-business VPNs' -
+  these tunnels blind proxy, DLP and DNS security.
+
+  False positives: Corporate VPN clients using OpenVPN/WireGuard - exclude your own gateway IPs.
+severity: Low
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceNetworkEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+  - DefenseEvasion
+relevantTechniques:
+  - T1090
+  - T1572
+query: |
+  let vpnClients = dynamic(["nordvpn.exe", "nordvpn-service.exe", "expressvpn.exe", "expressvpnd.exe", "protonvpn.exe", "ProtonVPNService.exe", "psiphon3.exe", "tor.exe", "windscribe.exe", "hotspotshield.exe", "hydra.exe", "surfshark.exe", "cyberghost.exe", "openvpn.exe", "wireguard.exe", "softether.exe"]);
+  DeviceNetworkEvents
+  | where InitiatingProcessFileName in~ (vpnClients) or RemotePort in (1194, 51820, 9001, 9030) and RemoteIPType == "Public"
+  | summarize Connections = count(), RemoteIPs = make_set(RemoteIP, 10), Ports = make_set(RemotePort, 5) by DeviceName, InitiatingProcessFileName, InitiatingProcessAccountName, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

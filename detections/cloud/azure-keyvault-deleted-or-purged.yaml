@@ -1,0 +1,54 @@
+id: a9bf6013-912d-5eaa-be81-56f00d5f6a33
+name: Azure - Key Vault deleted, purged or its access policy changed
+description: |
+  Deleting or purging a Key Vault destroys keys (and everything encrypted with them); access-policy
+  changes grant someone read access to every secret. Both are high-impact control-plane actions.
+
+  False positives: Infrastructure-as-code updates to vault configuration. Purge protection should make purges
+  impossible in production.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+  - Persistence
+  - CredentialAccess
+relevantTechniques:
+  - T1485
+  - T1098
+query: |
+  AzureActivity
+  | where OperationNameValue in~ ("MICROSOFT.KEYVAULT/VAULTS/DELETE", "MICROSOFT.KEYVAULT/LOCATIONS/DELETEDVAULTS/PURGE/ACTION", "MICROSOFT.KEYVAULT/VAULTS/ACCESSPOLICIES/WRITE", "MICROSOFT.KEYVAULT/VAULTS/WRITE")
+  | where ActivityStatusValue in~ ("Success", "Succeeded", "Start", "Started")
+  | extend Body = tostring(parse_json(tostring(Properties_d)).requestbody)
+  | where OperationNameValue !~ "MICROSOFT.KEYVAULT/VAULTS/WRITE" or Body has_any ("accessPolicies", "enableRbacAuthorization", "publicNetworkAccess")
+  | project TimeGenerated, OperationNameValue, Caller, CallerIpAddress, _ResourceId, Body
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: _ResourceId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,45 @@
+id: 0f12673c-c941-5f8e-972d-dedcff541e4f
+name: Defender for Office 365 - User sending unusually high volume of external email
+description: |
+  One internal mailbox sends to 200+ external recipients or 20+ external domains within an hour.
+  Typical of a compromised mailbox used for phishing or spam, and of insider mass-mailing - covers
+  'excessive emails to external domains' and 'unusual sending patterns'.
+
+  False positives: Marketing, HR and newsletter mailboxes. Exclude them by address.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - EmailEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+  - Impact
+relevantTechniques:
+  - T1534
+  - T1048
+query: |
+  EmailEvents
+  | where EmailDirection == "Outbound"
+  | extend RecipientDomain = tostring(split(RecipientEmailAddress, "@")[1])
+  | summarize Messages = dcount(NetworkMessageId), Recipients = dcount(RecipientEmailAddress), Domains = dcount(RecipientDomain), Subjects = make_set(Subject, 5)
+      by SenderFromAddress, bin(TimeGenerated, 1h)
+  | where Recipients >= 200 or Domains >= 20
+entityMappings:
+  - entityType: Mailbox
+    fieldMappings:
+      - identifier: MailboxPrimaryAddress
+        columnName: SenderFromAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

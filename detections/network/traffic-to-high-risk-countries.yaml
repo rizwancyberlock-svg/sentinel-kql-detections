@@ -1,0 +1,45 @@
+id: d41597f9-91d8-5acd-9e11-ef88ea2288d2
+name: Network - Outbound traffic to countries outside the business footprint
+description: |
+  Allowed outbound sessions to countries in the 'BlockedCountries' list (ISO country names),
+  geolocated with geo_info_from_ip_address. Covers 'internal traffic to non-business countries'. Edit
+  the list to match your business.
+
+  False positives: Geolocation inaccuracy for anycast/CDN addresses.
+severity: Low
+requiredDataConnectors:
+  - connectorId: CEF
+    dataTypes:
+      - CommonSecurityLog
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+  - Exfiltration
+relevantTechniques:
+  - T1071
+query: |
+  let BlockedCountries = dynamic(["North Korea", "Iran", "Syria", "Cuba"]);   // adjust to your policy
+  CommonSecurityLog
+  | where ipv4_is_private(SourceIP) and not(ipv4_is_private(DestinationIP))
+  | where DeviceAction !in~ ("deny", "drop", "block", "blocked", "denied")
+  | extend Country = tostring(geo_info_from_ip_address(DestinationIP).country)
+  | where Country in (BlockedCountries)
+  | summarize Sessions = count(), BytesSent = sum(SentBytes), Destinations = make_set(DestinationIP, 10) by SourceIP, Country, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

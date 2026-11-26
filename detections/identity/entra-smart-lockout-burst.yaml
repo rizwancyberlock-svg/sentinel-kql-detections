@@ -1,0 +1,43 @@
+id: a51f72b3-e4dc-5f50-b07b-ce44abce6e4b
+name: Entra ID - Smart lockout triggered for many accounts
+description: |
+  Entra smart lockout (50053) fired for 5+ different accounts within 30 minutes. One lockout is a user
+  problem; many at once is an active password attack against the tenant.
+
+  False positives: Mass password expiry or a broken SSO connector can lock several users at once; the source IPs tell
+  you which.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 30m
+queryPeriod: 30m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1110.003
+query: |
+  SigninLogs
+  | where ResultType == "50053"
+  | summarize LockedAccounts = dcount(UserPrincipalName), Accounts = make_set(UserPrincipalName, 50), SourceIPs = make_set(IPAddress, 20)
+      by bin(TimeGenerated, 30m)
+  | where LockedAccounts >= 5
+  | extend FirstIP = tostring(SourceIPs[0])
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: FirstIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

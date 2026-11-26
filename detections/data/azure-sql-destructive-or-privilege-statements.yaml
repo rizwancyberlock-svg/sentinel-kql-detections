@@ -1,0 +1,55 @@
+id: 8420a7f4-d900-5e60-8c12-93e2882e9bca
+name: Database - Destructive or privilege-changing SQL statements
+description: |
+  DROP/TRUNCATE TABLE, DELETE without WHERE, GRANT/ALTER ROLE to sysadmin/db_owner, or xp_cmdshell in
+  Azure SQL audit logs. Covers 'data tampering in business-critical databases'.
+
+  False positives: Schema deployments from release pipelines. Exclude the deployment principal.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureSql
+    dataTypes:
+      - AzureDiagnostics
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1485
+  - T1565.001
+  - T1098
+query: |
+  AzureDiagnostics
+  | where Category == "SQLSecurityAuditEvents"
+  | extend Statement = tolower(tostring(column_ifexists("statement_s", ""))), Principal = tostring(column_ifexists("server_principal_name_s", "")),
+           ClientIP = tostring(column_ifexists("client_ip_s", "")), Db = tostring(column_ifexists("database_name_s", ""))
+  | extend Finding = case(
+      Statement matches regex @"\b(drop|truncate)\s+table\b", "DROP/TRUNCATE",
+      Statement matches regex @"^\s*delete\s+from\s+\S+\s*;?\s*$", "DELETE without WHERE",
+      Statement matches regex @"(alter\s+(server\s+)?role|sp_addsrvrolemember|sp_addrolemember).*\b(sysadmin|db_owner|securityadmin)\b", "Privileged role grant",
+      Statement has "xp_cmdshell", "xp_cmdshell",
+      "")
+  | where isnotempty(Finding)
+  | project TimeGenerated, Finding, Principal, ClientIP, Db, Resource, Statement
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: Principal
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ClientIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

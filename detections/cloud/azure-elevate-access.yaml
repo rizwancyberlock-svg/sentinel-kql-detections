@@ -1,0 +1,49 @@
+id: ae6bc1be-778f-55b3-bd28-41847e061404
+name: Azure - Global Administrator elevated to User Access Administrator at root
+description: |
+  Microsoft.Authorization/elevateAccess/action: a Global Administrator granted themselves User Access
+  Administrator over every subscription in the tenant. Powerful, rarely needed, and a direct path from
+  Entra admin to all Azure resources.
+
+  False positives: Break-glass recovery of a lost subscription. Should be followed by removal of the root assignment.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1098.003
+  - T1078.004
+query: |
+  AzureActivity
+  | where OperationNameValue =~ "MICROSOFT.AUTHORIZATION/ELEVATEACCESS/ACTION"
+  | project TimeGenerated, Caller, CallerIpAddress, ActivityStatusValue, _ResourceId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: _ResourceId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

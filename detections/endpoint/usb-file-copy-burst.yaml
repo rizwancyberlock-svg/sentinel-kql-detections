@@ -1,0 +1,47 @@
+id: d3a14d9a-6221-5094-948f-7091e2d42bd6
+name: Endpoint - Many files copied to removable media
+description: |
+  100+ files written to a removable drive within 30 minutes by one user. A simple insider-exfiltration
+  signal that works without a DLP product.
+
+  False positives: Users moving personal photos or approved backups. Drive-letter heuristics may also match secondary
+  internal disks; prefer Defender device control audit events where available.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceFileEvents
+queryFrequency: 30m
+queryPeriod: 30m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+relevantTechniques:
+  - T1052.001
+query: |
+  DeviceFileEvents
+  | where ActionType in ("FileCreated", "FileModified")
+  | where isnotempty(tostring(parse_json(AdditionalFields).RemovableMedia)) or FolderPath matches regex @"^[D-Z]:\\" and InitiatingProcessFileName =~ "explorer.exe"
+  | summarize Files = count(), Extensions = make_set(tostring(split(FileName, ".")[-1]), 15), SampleFiles = make_set(FileName, 10)
+      by DeviceName, InitiatingProcessAccountName, bin(TimeGenerated, 30m)
+  | where Files >= 100
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

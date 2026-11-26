@@ -1,0 +1,51 @@
+id: 96cb5442-68dd-588c-857d-1af10ea9a938
+name: Azure - Data Factory / Synapse pipeline or linked service created by a user
+description: |
+  New or modified Data Factory / Synapse linked services and pipelines created interactively. A
+  pipeline with an external sink is a ready-made, high-bandwidth exfiltration tool.
+
+  False positives: Data engineers. Review new linked services pointing outside your tenant.
+severity: Low
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+  - Collection
+relevantTechniques:
+  - T1537
+  - T1020
+query: |
+  AzureActivity
+  | where OperationNameValue has_any ("MICROSOFT.DATAFACTORY/FACTORIES/LINKEDSERVICES/WRITE", "MICROSOFT.DATAFACTORY/FACTORIES/PIPELINES/WRITE", "MICROSOFT.DATAFACTORY/FACTORIES/PIPELINES/CREATERUN/ACTION", "MICROSOFT.SYNAPSE/WORKSPACES/LINKEDSERVICES/WRITE")
+  | where ActivityStatusValue in~ ("Success", "Succeeded", "Start", "Started")
+  | where Caller has "@"
+  | project TimeGenerated, OperationNameValue, Caller, CallerIpAddress, _ResourceId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: _ResourceId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

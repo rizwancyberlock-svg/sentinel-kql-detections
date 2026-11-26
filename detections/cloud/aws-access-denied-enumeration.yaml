@@ -1,0 +1,45 @@
+id: 4a7da725-aa2d-5eb5-84de-05face2a7579
+name: AWS - Permission enumeration (AccessDenied on many APIs)
+description: |
+  One identity hits AccessDenied/UnauthorizedOperation on 10+ different API calls within an hour - the
+  fingerprint of stolen-key enumeration tools (Pacu, enumerate-iam, ScoutSuite with limited rights).
+
+  False positives: Misconfigured apps and security scanners with read-only roles.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AWS
+    dataTypes:
+      - AWSCloudTrail
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Discovery
+relevantTechniques:
+  - T1580
+  - T1526
+query: |
+  AWSCloudTrail
+  | where ErrorCode in ("AccessDenied", "UnauthorizedOperation", "Client.UnauthorizedOperation", "AccessDeniedException")
+  | summarize APIs = dcount(EventName), APIList = make_set(EventName, 20), Services = make_set(EventSource, 10) by UserIdentityArn, SourceIpAddress, bin(TimeGenerated, 1h)
+  | where APIs >= 10
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: UserIdentityArn
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

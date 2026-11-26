@@ -1,0 +1,49 @@
+id: 862421df-1f14-5efe-a913-990d3796dd44
+name: Database - Interactive database access outside business hours
+description: |
+  Successful logins to Azure SQL from interactive tools (SSMS, Azure Data Studio, sqlcmd, DBeaver...)
+  between 20:00 and 06:00 UTC. Covers 'database access outside business hours' while ignoring
+  applications.
+
+  False positives: On-call DBAs. Adjust hours to your time zone.
+severity: Low
+requiredDataConnectors:
+  - connectorId: AzureSql
+    dataTypes:
+      - AzureDiagnostics
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+relevantTechniques:
+  - T1213.006
+query: |
+  AzureDiagnostics
+  | where Category == "SQLSecurityAuditEvents"
+  | extend ActionName = tostring(column_ifexists("action_name_s", "")), App = tolower(tostring(column_ifexists("application_name_s", ""))),
+           Principal = tostring(column_ifexists("server_principal_name_s", "")), ClientIP = tostring(column_ifexists("client_ip_s", ""))
+  | where ActionName has "AUTHENTICATION SUCCEEDED"
+  | where App has_any ("management studio", "azure data studio", "sqlcmd", "dbeaver", "datagrip", "toad", "heidisql")
+  | where hourofday(TimeGenerated) >= 20 or hourofday(TimeGenerated) < 6
+  | summarize Logins = count() by Principal, ClientIP, App, Resource, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: Principal
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ClientIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

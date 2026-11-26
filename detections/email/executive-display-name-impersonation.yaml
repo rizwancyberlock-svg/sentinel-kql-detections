@@ -1,0 +1,54 @@
+id: 06d26484-313c-5d0d-9dc9-986d647beebe
+name: Defender for Office 365 - External sender using an executive's display name
+description: |
+  Inbound mail from an external domain whose display name matches someone on your VIP watchlist. The
+  core of business email compromise and gift-card scams - authentication checks pass because the
+  attacker uses their own domain.
+
+  False positives: Executives writing from personal mail accounts. Ask them not to.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - EmailEvents
+queryFrequency: 1h
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1566
+  - T1656
+query: |
+  // Watchlist "VIPUsers" whose SearchKey is the executive's display name (Sentinel > Watchlists)
+  let vipNames = _GetWatchlist("VIPUsers") | project DisplayName = tolower(tostring(SearchKey));
+  let ownDomains =
+      EmailEvents
+      | where TimeGenerated > ago(14d) and EmailDirection == "Outbound"
+      | distinct SenderFromDomain;
+  EmailEvents
+  | where TimeGenerated > ago(1h)
+  | where EmailDirection == "Inbound" and SenderFromDomain !in (ownDomains)
+  | extend DisplayName = tolower(SenderDisplayName)
+  | join kind=inner vipNames on DisplayName
+  | project TimeGenerated, SenderDisplayName, SenderFromAddress, SenderIPv4, RecipientEmailAddress, Subject, DeliveryAction
+entityMappings:
+  - entityType: Mailbox
+    fieldMappings:
+      - identifier: MailboxPrimaryAddress
+        columnName: RecipientEmailAddress
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SenderIPv4
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

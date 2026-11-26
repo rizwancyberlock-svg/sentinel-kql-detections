@@ -1,0 +1,52 @@
+id: aaf71c62-8726-51e0-a8e9-b2b40dca50c7
+name: Microsoft 365 - Mass file download from SharePoint / OneDrive
+description: |
+  One user downloads 300+ files in 30 minutes from SharePoint or OneDrive. Typical of insider data
+  theft or an attacker using a hijacked session to grab everything.
+
+  False positives: OneDrive sync after a device rebuild. Check the user agent and whether a new device was just
+  enrolled.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: Office365
+    dataTypes:
+      - OfficeActivity
+queryFrequency: 30m
+queryPeriod: 30m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+  - Exfiltration
+relevantTechniques:
+  - T1530
+query: |
+  OfficeActivity
+  | where OfficeWorkload in ("SharePoint", "OneDrive")
+  | where Operation in ("FileDownloaded", "FileSyncDownloadedFull")
+  | summarize
+      Downloads = count(),
+      Sites = make_set(Site_Url, 10),
+      IPs = make_set(ClientIP, 10)
+      by UserId, bin(TimeGenerated, 30m)
+  | where Downloads >= 300
+  | extend FirstIP = tostring(IPs[0])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserId
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: FirstIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

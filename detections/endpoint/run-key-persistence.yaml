@@ -1,0 +1,46 @@
+id: cd7e158c-3caf-50c9-942d-c2be1058efc9
+name: Endpoint - Run key pointing to a user-writable path or script host
+description: |
+  A Run / RunOnce registry value set to a binary in Temp, AppData, Public or ProgramData, or to a
+  script host / LOLBin. Simple, common and effective autostart persistence.
+
+  False positives: Per-user apps such as Teams, Zoom or OneDrive update helpers live in AppData. Allowlist by signer
+  and value name.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceRegistryEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+relevantTechniques:
+  - T1547.001
+query: |
+  DeviceRegistryEvents
+  | where ActionType == "RegistryValueSet"
+  | where RegistryKey has_any (@"\CurrentVersion\Run", @"\CurrentVersion\RunOnce")
+  | where RegistryValueData has_any (@"\AppData\", @"\Temp\", @"\Users\Public\", @"\ProgramData\", "powershell", "mshta", "wscript", "cscript", "rundll32", "regsvr32")
+  | project TimeGenerated, DeviceName, InitiatingProcessAccountName, RegistryKey, RegistryValueName, RegistryValueData, InitiatingProcessFileName, InitiatingProcessCommandLine
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

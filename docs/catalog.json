@@ -1,0 +1,3280 @@
+{
+ "count": 191,
+ "rules": [
+  {
+   "name": "AWS - Permission enumeration (AccessDenied on many APIs)",
+   "path": "detections/cloud/aws-access-denied-enumeration.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "Discovery"
+   ],
+   "techniques": [
+    "T1580",
+    "T1526"
+   ],
+   "tables": [
+    "AWSCloudTrail"
+   ],
+   "description": "One identity hits AccessDenied/UnauthorizedOperation on 10+ different API calls within an hour - the fingerprint of stolen-key enumeration tools (Pacu, enumerate-iam, ScoutSuite with limited rights)."
+  },
+  {
+   "name": "AWS - CloudTrail, GuardDuty or Config logging disabled",
+   "path": "detections/cloud/aws-cloudtrail-or-guardduty-disabled.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1562.008",
+    "T1562.001"
+   ],
+   "tables": [
+    "AWSCloudTrail"
+   ],
+   "description": "StopLogging, DeleteTrail, PutEventSelectors, DeleteDetector, DisassociateFromMasterAccount, StopConfigurationRecorder and friends. Attackers turn off the cameras first."
+  },
+  {
+   "name": "AWS - Burst of EC2 instance launches (possible cryptojacking)",
+   "path": "detections/cloud/aws-ec2-mass-launch.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "Impact"
+   ],
+   "techniques": [
+    "T1496"
+   ],
+   "tables": [
+    "AWSCloudTrail"
+   ],
+   "description": "One identity launches 10+ instances or GPU instance types (p*, g*, inf*) within an hour, often across unusual regions."
+  },
+  {
+   "name": "AWS - Admin policy attached, access key created for another user, or role trust changed",
+   "path": "detections/cloud/aws-iam-privilege-escalation.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "PrivilegeEscalation",
+    "Persistence"
+   ],
+   "techniques": [
+    "T1098.001",
+    "T1098.003"
+   ],
+   "tables": [
+    "AWSCloudTrail"
+   ],
+   "description": "Classic AWS privilege-escalation and persistence moves: attaching AdministratorAccess/IAMFullAccess, creating an access key or login profile for a different user, or changing a role's trust policy."
+  },
+  {
+   "name": "AWS - KMS key scheduled for deletion or disabled",
+   "path": "detections/cloud/aws-kms-key-deletion.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "Impact"
+   ],
+   "techniques": [
+    "T1485",
+    "T1486"
+   ],
+   "tables": [
+    "AWSCloudTrail"
+   ],
+   "description": "ScheduleKeyDeletion / DisableKey. Destroying the key destroys access to everything it encrypts - a cloud ransomware and sabotage technique."
+  },
+  {
+   "name": "AWS - Root account activity or console login without MFA",
+   "path": "detections/cloud/aws-root-or-console-without-mfa.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "InitialAccess",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1078.004"
+   ],
+   "tables": [
+    "AWSCloudTrail"
+   ],
+   "description": "Any activity by the root user, or a successful console login with MFAUsed = No. Root should be locked away; IAM users without MFA are the easiest AWS foothold."
+  },
+  {
+   "name": "AWS - S3 Block Public Access removed or bucket made public",
+   "path": "detections/cloud/aws-s3-public-or-policy-opened.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1530"
+   ],
+   "tables": [
+    "AWSCloudTrail"
+   ],
+   "description": "Public access block deleted, or a bucket policy / ACL granting access to everyone (Principal '*' or AllUsers). The step before most S3 data exposures."
+  },
+  {
+   "name": "AWS - Bulk retrieval of Secrets Manager / SSM secrets",
+   "path": "detections/cloud/aws-secrets-mass-retrieval.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1555.006"
+   ],
+   "tables": [
+    "AWSCloudTrail"
+   ],
+   "description": "One identity retrieves 20+ different secrets or SecureString parameters within an hour."
+  },
+  {
+   "name": "AWS - Security group opened to 0.0.0.0/0 on admin or database ports",
+   "path": "detections/cloud/aws-security-group-open-world.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "DefenseEvasion",
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1562.007",
+    "T1133"
+   ],
+   "tables": [
+    "AWSCloudTrail"
+   ],
+   "description": "AuthorizeSecurityGroupIngress allowing 0.0.0.0/0 or ::/0 to SSH, RDP, WinRM, or database ports (MySQL, Postgres, MSSQL, MongoDB, Redis, Elasticsearch)."
+  },
+  {
+   "name": "AWS - EBS/RDS snapshot or AMI shared externally",
+   "path": "detections/cloud/aws-snapshot-or-ami-shared.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1537"
+   ],
+   "tables": [
+    "AWSCloudTrail"
+   ],
+   "description": "ModifySnapshotAttribute / ModifyDBSnapshotAttribute / ModifyImageAttribute adding launch or restore permission for another account or 'all'. The quietest way to copy a whole disk or database out of AWS."
+  },
+  {
+   "name": "Azure - Access keys or connection strings listed across several services",
+   "path": "detections/cloud/azure-access-keys-harvesting.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1552",
+    "T1528"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "One caller lists or regenerates access keys / connection strings for 3+ different resources within an hour (Storage, Event Hubs, Service Bus, Redis, Cosmos DB, Cognitive Services / Azure OpenAI, Search, IoT Hub, Batch, SignalR, API Management, Maps, Relay). Keys bypass Entra ID and Conditional Access completely, so harvesting them is how attackers keep data access after losing the account. Covers the whole 'suspicious Azure <service> operations' family in one precise rule."
+  },
+  {
+   "name": "Azure - Container registry admin credentials listed or token created",
+   "path": "detections/cloud/azure-acr-credentials.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "CredentialAccess",
+    "Persistence"
+   ],
+   "techniques": [
+    "T1552",
+    "T1525"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "Admin user credentials listed or a repository-scoped token created on Azure Container Registry. With registry write access an attacker can poison images that production pulls - a supply-chain foothold."
+  },
+  {
+   "name": "Azure - AKS cluster admin credentials retrieved",
+   "path": "detections/cloud/azure-aks-admin-credentials.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1552",
+    "T1609"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "listClusterAdminCredential returns a static, cluster-admin kubeconfig that bypasses Entra ID RBAC. Attackers grab it for persistent Kubernetes access; with Entra-integrated clusters, local accounts should be disabled entirely."
+  },
+  {
+   "name": "Azure - Burst of authorization failures across many operations",
+   "path": "detections/cloud/azure-authorization-failure-enumeration.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "Discovery"
+   ],
+   "techniques": [
+    "T1526",
+    "T1580"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "One caller gets AuthorizationFailed on 10+ different operations in an hour. A compromised identity probing what it can do (e.g. with ROADtools, AzureHound or MicroBurst) looks like this - covers the 'failed Azure <service> operations' family."
+  },
+  {
+   "name": "Azure - Automation runbook, Logic App or Function code changed",
+   "path": "detections/cloud/azure-automation-persistence.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "Persistence",
+    "Execution"
+   ],
+   "techniques": [
+    "T1648",
+    "T1651"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "Automation runbooks, Logic App workflows and Function code run with managed identities that are often highly privileged. Modifying them is a stealthy way to execute code and persist in the cloud - covers 'suspicious Logic Apps / Function operations' and 'cloud workload implants'."
+  },
+  {
+   "name": "Azure - Caller performs sensitive operations it has never used before",
+   "path": "detections/cloud/azure-caller-first-time-operation.yaml",
+   "area": "cloud",
+   "severity": "Low",
+   "tactics": [
+    "Discovery",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1078.004",
+    "T1526"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "A caller performs write/delete/action operations they have not performed in the previous 14 days, on the sensitive providers (Authorization, KeyVault, Compute, Storage, Network, Sql, ManagedIdentity, Security). Covers 'unusual cloud API calls' with a per-identity baseline."
+  },
+  {
+   "name": "Azure - Data Factory / Synapse pipeline or linked service created by a user",
+   "path": "detections/cloud/azure-data-factory-exfil-setup.yaml",
+   "area": "cloud",
+   "severity": "Low",
+   "tactics": [
+    "Exfiltration",
+    "Collection"
+   ],
+   "techniques": [
+    "T1537",
+    "T1020"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "New or modified Data Factory / Synapse linked services and pipelines created interactively. A pipeline with an external sink is a ready-made, high-bandwidth exfiltration tool."
+  },
+  {
+   "name": "Azure - Database export or disk/snapshot SAS export",
+   "path": "detections/cloud/azure-database-or-disk-export.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "Exfiltration",
+    "Collection"
+   ],
+   "techniques": [
+    "T1537",
+    "T1530"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "SQL database export to a BACPAC, or a managed disk / snapshot opened for export with a SAS URL (beginGetAccess). Either gives a complete offline copy of the data - the 'cloud database snapshot export' scenario."
+  },
+  {
+   "name": "Azure - DDoS attack mitigation started on a public IP",
+   "path": "detections/cloud/azure-ddos-attack.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "Impact"
+   ],
+   "techniques": [
+    "T1498"
+   ],
+   "tables": [
+    "AzureDiagnostics"
+   ],
+   "description": "Azure DDoS Protection started mitigating an attack against a protected public IP (DDoSProtectionNotifications). Covers the DDoS use case with the platform's own detection."
+  },
+  {
+   "name": "Azure DevOps - Pipeline, service connection or secret variables changed",
+   "path": "detections/cloud/azure-devops-pipeline-and-secrets.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "Persistence",
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1195.002",
+    "T1552.001"
+   ],
+   "tables": [
+    "AzureDevOpsAuditing"
+   ],
+   "description": "Pipeline definitions modified, service connections created/updated, variable groups changed or branch policies bypassed in Azure DevOps. Covers 'CI/CD pipeline exploitation', 'unauthorised access to CI/CD secrets' and pipeline-based supply-chain poisoning."
+  },
+  {
+   "name": "Azure - Diagnostic setting deleted",
+   "path": "detections/cloud/azure-diagnostic-setting-deleted.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1562.008"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "A diagnostic setting was deleted, which stops resource logs flowing to Log Analytics / Sentinel. The cloud equivalent of clearing the event log."
+  },
+  {
+   "name": "Azure - Global Administrator elevated to User Access Administrator at root",
+   "path": "detections/cloud/azure-elevate-access.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1098.003",
+    "T1078.004"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "Microsoft.Authorization/elevateAccess/action: a Global Administrator granted themselves User Access Administrator over every subscription in the tenant. Powerful, rarely needed, and a direct path from Entra admin to all Azure resources."
+  },
+  {
+   "name": "Azure - Burst of denied Key Vault requests",
+   "path": "detections/cloud/azure-keyvault-access-denied-burst.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "Discovery",
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1555.006",
+    "T1526"
+   ],
+   "tables": [
+    "AzureDiagnostics"
+   ],
+   "description": "10+ forbidden/unauthorized Key Vault data-plane requests from one caller in an hour. Covers 'failed Key Vault access attempts' - typically someone probing which secrets their stolen identity can read."
+  },
+  {
+   "name": "Azure - Key Vault deleted, purged or its access policy changed",
+   "path": "detections/cloud/azure-keyvault-deleted-or-purged.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "Impact",
+    "Persistence",
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1485",
+    "T1098"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "Deleting or purging a Key Vault destroys keys (and everything encrypted with them); access-policy changes grant someone read access to every secret. Both are high-impact control-plane actions."
+  },
+  {
+   "name": "Azure - Key Vault secrets read by a caller never seen on that vault",
+   "path": "detections/cloud/azure-keyvault-secret-access-new-caller.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1555.006"
+   ],
+   "tables": [
+    "AzureDiagnostics"
+   ],
+   "description": "SecretGet / KeyDecrypt / CertificateGet from an identity that has not accessed that vault in the previous 14 days (Key Vault diagnostic logs). Covers 'unusual Key Vault secret accesses' without alerting on the apps that read secrets all day."
+  },
+  {
+   "name": "Azure - Federated credential added to a user-assigned managed identity",
+   "path": "detections/cloud/azure-managed-identity-federated-credential.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "Persistence"
+   ],
+   "techniques": [
+    "T1098.001"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "A federated identity credential on a managed identity lets an external OIDC issuer obtain tokens as that identity - including whatever Azure RBAC it holds. A secretless, nearly invisible backdoor."
+  },
+  {
+   "name": "Azure - Mass deletion of resources by one caller",
+   "path": "detections/cloud/azure-mass-resource-deletion.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "Impact"
+   ],
+   "techniques": [
+    "T1485"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "25+ successful delete operations by one caller within an hour. Destructive attacks against cloud estates (and very bad automation) look like this."
+  },
+  {
+   "name": "Azure - NSG rule allows SSH/RDP/WinRM from any source",
+   "path": "detections/cloud/azure-nsg-management-port-open.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "DefenseEvasion",
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1562.007",
+    "T1133"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "A Network Security Group rule allowing inbound 22, 3389, 5985/5986 or * from 'Any', 'Internet' or 0.0.0.0/0. Covers 'configuration changes in cloud security groups' with the change that actually matters."
+  },
+  {
+   "name": "Azure - Compute resources created outside business hours by a user",
+   "path": "detections/cloud/azure-resource-created-outside-hours.yaml",
+   "area": "cloud",
+   "severity": "Low",
+   "tactics": [
+    "Impact",
+    "Persistence"
+   ],
+   "techniques": [
+    "T1578.002",
+    "T1496"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "A human caller (not a service principal) creates VMs or container instances between 20:00 and 06:00 UTC or at the weekend. Covers 'cloud instance launch outside hours'."
+  },
+  {
+   "name": "Azure - Resource lock deleted",
+   "path": "detections/cloud/azure-resource-lock-deleted.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "DefenseEvasion",
+    "Impact"
+   ],
+   "techniques": [
+    "T1562",
+    "T1485"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "A management lock was removed - usually the step right before deleting or changing something protected."
+  },
+  {
+   "name": "Azure - RBAC role assignment created",
+   "path": "detections/cloud/azure-role-assignment-created.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "PrivilegeEscalation",
+    "Persistence"
+   ],
+   "techniques": [
+    "T1098.003"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "A new Azure RBAC role assignment. Review who received which role at which scope - Owner or User Access Administrator at subscription scope is the attacker's goal."
+  },
+  {
+   "name": "Azure - SQL auditing, threat protection or encryption disabled",
+   "path": "detections/cloud/azure-sql-auditing-or-tde-disabled.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1562.008"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "Auditing settings, Defender for SQL (security alert policies) or Transparent Data Encryption set to Disabled. Turning off the database's own evidence and protection before data theft or tampering."
+  },
+  {
+   "name": "Azure - SQL server firewall rule opened to the internet",
+   "path": "detections/cloud/azure-sql-firewall-open.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "DefenseEvasion",
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1562.007",
+    "T1133"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "An Azure SQL firewall rule covering 0.0.0.0-255.255.255.255 (or any very wide public range) was created. Exposes the database to password spraying from anywhere."
+  },
+  {
+   "name": "Azure - Anonymous reads from blob storage",
+   "path": "detections/cloud/azure-storage-anonymous-read.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "Collection",
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1530"
+   ],
+   "tables": [
+    "StorageBlobLogs"
+   ],
+   "description": "Successful anonymous (unauthenticated) blob reads, aggregated by account and client IP. Confirms that data in a public container is actually being pulled - covers 'publicly exposed cloud buckets' with evidence rather than configuration only."
+  },
+  {
+   "name": "Azure - Mass blob deletion or overwrite (cloud ransomware)",
+   "path": "detections/cloud/azure-storage-mass-delete-or-overwrite.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "Impact"
+   ],
+   "techniques": [
+    "T1485",
+    "T1486"
+   ],
+   "tables": [
+    "StorageBlobLogs"
+   ],
+   "description": "500+ blob deletions or overwrites by one identity within an hour. Cloud-native ransomware encrypts or deletes objects directly in storage; soft delete and versioning are what save you."
+  },
+  {
+   "name": "Azure - Mass blob download by one identity",
+   "path": "detections/cloud/azure-storage-mass-download.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "Exfiltration",
+    "Collection"
+   ],
+   "techniques": [
+    "T1530",
+    "T1537"
+   ],
+   "tables": [
+    "StorageBlobLogs"
+   ],
+   "description": "One identity or client downloads 1,000+ blobs or 5+ GB from a storage account within an hour. Covers 'mass data download from cloud storage' and 'data exfiltration via cloud sync abuse'."
+  },
+  {
+   "name": "Azure - Storage account or container opened to anonymous public access",
+   "path": "detections/cloud/azure-storage-public-access-enabled.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "Exfiltration",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1530",
+    "T1562.007"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "allowBlobPublicAccess enabled on a storage account, a container set to Blob/Container public access, or network rules opened to all networks. The Azure equivalent of a public S3 bucket."
+  },
+  {
+   "name": "Azure - Burst of VM creation or GPU VM sizes (possible cryptojacking)",
+   "path": "detections/cloud/azure-vm-mass-or-gpu-creation.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "Impact"
+   ],
+   "techniques": [
+    "T1496"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "One caller creates 10+ VMs within an hour, or creates GPU-class VMs (NC/ND/NV series). Cryptojacking with stolen cloud credentials looks exactly like this - covers 'unusual cloud resource usage'."
+  },
+  {
+   "name": "Azure - VM Run Command executed",
+   "path": "detections/cloud/azure-vm-run-command.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "Execution",
+    "LateralMovement"
+   ],
+   "techniques": [
+    "T1651"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "Run Command executes scripts as SYSTEM/root on a VM straight from the control plane. Great for admins, and a favorite lateral-movement path from a compromised Azure identity."
+  },
+  {
+   "name": "Azure - App Service / Function publishing credentials or app settings read",
+   "path": "detections/cloud/azure-webapp-publish-profile.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1552.001"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "Publishing profile (publishxml), deployment credentials or application settings (which often contain connection strings and API keys) were read. A quick way to steal secrets from Function Apps and Web Apps."
+  },
+  {
+   "name": "Google Cloud - Storage bucket granted to allUsers / allAuthenticatedUsers",
+   "path": "detections/cloud/gcp-bucket-made-public.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1530"
+   ],
+   "tables": [
+    "GCPAuditLogs"
+   ],
+   "description": "Cloud Storage IAM changed to include allUsers or allAuthenticatedUsers - a public bucket."
+  },
+  {
+   "name": "Google Cloud - Log sink deleted or firewall opened to the internet",
+   "path": "detections/cloud/gcp-logging-or-firewall-weakened.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1562.008",
+    "T1562.007"
+   ],
+   "tables": [
+    "GCPAuditLogs"
+   ],
+   "description": "A Cloud Logging sink deleted/updated, or a VPC firewall rule allowing 0.0.0.0/0. Blind the SIEM, then open the door."
+  },
+  {
+   "name": "Google Cloud - Service account key created or Owner/Editor granted",
+   "path": "detections/cloud/gcp-sa-key-or-owner-grant.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "Persistence",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1098.001",
+    "T1098.003"
+   ],
+   "tables": [
+    "GCPAuditLogs"
+   ],
+   "description": "A user-managed service account key was created, or an IAM policy now grants roles/owner, roles/editor or iam.serviceAccountTokenCreator. The two most common GCP persistence and escalation moves."
+  },
+  {
+   "name": "Microsoft 365 - Suspicious inbox rule (forward, redirect, delete or hide)",
+   "path": "detections/cloud/m365-inbox-forwarding-rule.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "Collection",
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1114.003"
+   ],
+   "tables": [
+    "OfficeActivity"
+   ],
+   "description": "Inbox rules that forward/redirect mail, or that delete messages or move them to RSS Feeds, Archive, Conversation History or Junk. Business email compromise actors set these up minutes after taking over a mailbox, usually to hide replies from the real owner. KeywordBait = true (invoice, payment, wire, hacked...) is a very strong signal."
+  },
+  {
+   "name": "Microsoft 365 - Mass file download from SharePoint / OneDrive",
+   "path": "detections/cloud/m365-mass-file-download.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "Collection",
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1530"
+   ],
+   "tables": [
+    "OfficeActivity"
+   ],
+   "description": "One user downloads 300+ files in 30 minutes from SharePoint or OneDrive. Typical of insider data theft or an attacker using a hijacked session to grab everything."
+  },
+  {
+   "name": "Defender for Cloud Apps - Admin or sensitive activity from an anonymous proxy",
+   "path": "detections/cloudapps/activity-from-anonymous-proxy.yaml",
+   "area": "cloudapps",
+   "severity": "Medium",
+   "tactics": [
+    "InitialAccess",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1090.003",
+    "T1078.004"
+   ],
+   "tables": [
+    "CloudAppEvents"
+   ],
+   "description": "Cloud app activity flagged by Defender for Cloud Apps as coming from an anonymous proxy or Tor, limited to admin operations or file downloads. Covers Tor / anonymizer access to SaaS."
+  },
+  {
+   "name": "Defender for Cloud Apps - Mass download from a cloud app",
+   "path": "detections/cloudapps/mass-download-saas.yaml",
+   "area": "cloudapps",
+   "severity": "Medium",
+   "tactics": [
+    "Collection",
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1530",
+    "T1567"
+   ],
+   "tables": [
+    "CloudAppEvents"
+   ],
+   "description": "One account downloads 200+ files/objects from any connected cloud app (SharePoint, Box, Salesforce, Google Workspace...) within an hour. Covers 'mass data download from cloud storage' across SaaS."
+  },
+  {
+   "name": "Defender for Cloud Apps - OAuth app reading many mailboxes or files",
+   "path": "detections/cloudapps/oauth-app-mass-access.yaml",
+   "area": "cloudapps",
+   "severity": "Medium",
+   "tactics": [
+    "Collection"
+   ],
+   "techniques": [
+    "T1528",
+    "T1114.002"
+   ],
+   "tables": [
+    "CloudAppEvents"
+   ],
+   "description": "A single OAuth application (by application id) accesses data on behalf of 10+ different users within an hour. Covers 'business email compromise via OAuth app' and illicit consent abuse after the grant."
+  },
+  {
+   "name": "Defender for Endpoint - Access to an unsanctioned (shadow IT) app blocked",
+   "path": "detections/cloudapps/unsanctioned-app-blocked.yaml",
+   "area": "cloudapps",
+   "severity": "Low",
+   "tactics": [
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1567"
+   ],
+   "tables": [
+    "DeviceEvents"
+   ],
+   "description": "Network protection blocked a connection because Defender for Cloud Apps marked the destination app as unsanctioned. Shows who keeps trying to use shadow IT - the 'shadow IT detection' and 'access to unauthorised applications' use cases."
+  },
+  {
+   "name": "Defender for Cloud Apps - File upload to a personal or unsanctioned cloud app",
+   "path": "detections/cloudapps/upload-to-unsanctioned-app.yaml",
+   "area": "cloudapps",
+   "severity": "Medium",
+   "tactics": [
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1567.002"
+   ],
+   "tables": [
+    "CloudAppEvents"
+   ],
+   "description": "File uploads to personal cloud storage and file-transfer apps seen through Defender for Cloud Apps (Dropbox, Google Drive, Box, WeTransfer, Mega...). Covers 'use of personal cloud storage', 'file uploads to unauthorised locations' and shadow IT data exposure."
+  },
+  {
+   "name": "Database - Interactive database access outside business hours",
+   "path": "detections/data/azure-sql-access-outside-hours.yaml",
+   "area": "data",
+   "severity": "Low",
+   "tactics": [
+    "Collection"
+   ],
+   "techniques": [
+    "T1213.006"
+   ],
+   "tables": [
+    "AzureDiagnostics"
+   ],
+   "description": "Successful logins to Azure SQL from interactive tools (SSMS, Azure Data Studio, sqlcmd, DBeaver...) between 20:00 and 06:00 UTC. Covers 'database access outside business hours' while ignoring applications."
+  },
+  {
+   "name": "Database - Large data read from Azure SQL (possible table dump)",
+   "path": "detections/data/azure-sql-bulk-data-read.yaml",
+   "area": "data",
+   "severity": "Medium",
+   "tactics": [
+    "Collection",
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1213.006",
+    "T1005"
+   ],
+   "tables": [
+    "AzureDiagnostics"
+   ],
+   "description": "A single statement or principal returned 100,000+ rows within an hour (affected_rows in SQL auditing). Covers 'database table dump detected' and 'unusual database queries'."
+  },
+  {
+   "name": "Database - Destructive or privilege-changing SQL statements",
+   "path": "detections/data/azure-sql-destructive-or-privilege-statements.yaml",
+   "area": "data",
+   "severity": "High",
+   "tactics": [
+    "Impact",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1485",
+    "T1565.001",
+    "T1098"
+   ],
+   "tables": [
+    "AzureDiagnostics"
+   ],
+   "description": "DROP/TRUNCATE TABLE, DELETE without WHERE, GRANT/ALTER ROLE to sysadmin/db_owner, or xp_cmdshell in Azure SQL audit logs. Covers 'data tampering in business-critical databases'."
+  },
+  {
+   "name": "Database - Burst of failed Azure SQL logins",
+   "path": "detections/data/azure-sql-failed-logins.yaml",
+   "area": "data",
+   "severity": "Medium",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1110"
+   ],
+   "tables": [
+    "AzureDiagnostics"
+   ],
+   "description": "20+ failed authentication attempts against an Azure SQL database from one client IP in an hour (SQL auditing). Covers 'failed access to secure databases' and 'unauthorised access to critical databases'."
+  },
+  {
+   "name": "Defender for Endpoint - High severity alert still open after one hour",
+   "path": "detections/defender/defender-endpoint-high-alert-unresolved.yaml",
+   "area": "defender",
+   "severity": "High",
+   "tactics": [
+    "Execution"
+   ],
+   "techniques": [
+    "T1204"
+   ],
+   "tables": [
+    "SecurityAlert"
+   ],
+   "description": "High severity Defender for Endpoint alerts that remain unresolved an hour after creation. Ensures nothing critical sits unnoticed in the Defender portal when the SOC works from Sentinel."
+  },
+  {
+   "name": "Defender for Cloud - High severity workload alert",
+   "path": "detections/defender/defender-for-cloud-high-severity.yaml",
+   "area": "defender",
+   "severity": "High",
+   "tactics": [
+    "Execution",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1610",
+    "T1611",
+    "T1078.004"
+   ],
+   "tables": [
+    "SecurityAlert"
+   ],
+   "description": "High severity alerts from Defender for Cloud plans (Servers, Storage, Key Vault, Containers/Kubernetes, SQL, App Service, Resource Manager, DNS). Covers container breakout, cloud workload implants and cloud database exfiltration scenarios that are detected by Defender's own analytics."
+  },
+  {
+   "name": "Defender for Cloud - Protection plan disabled on a subscription",
+   "path": "detections/defender/defender-for-cloud-plan-disabled.yaml",
+   "area": "defender",
+   "severity": "High",
+   "tactics": [
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1562.001"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "A Defender for Cloud plan was switched to the Free tier (Microsoft.Security/pricings/write with pricingTier Free). Attackers with Owner rights turn off workload protection before mining crypto or dumping data."
+  },
+  {
+   "name": "Defender for Identity - Domain compromise technique detected",
+   "path": "detections/defender/defender-for-identity-alert.yaml",
+   "area": "defender",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess",
+    "LateralMovement"
+   ],
+   "techniques": [
+    "T1003.006",
+    "T1558",
+    "T1550"
+   ],
+   "tables": [
+    "SecurityAlert"
+   ],
+   "description": "Defender for Identity alerts for the techniques that mean domain compromise: DCSync, Golden/forged tickets, Kerberoasting, pass-the-hash/ticket, DCShadow, remote code execution on a DC, suspicious NTLM relay. Covers 'destructive malware in hybrid AD' precursors."
+  },
+  {
+   "name": "Defender for Identity - LDAP reconnaissance typical of BloodHound / SharpHound",
+   "path": "detections/defender/ldap-recon-bloodhound.yaml",
+   "area": "defender",
+   "severity": "Medium",
+   "tactics": [
+    "Discovery"
+   ],
+   "techniques": [
+    "T1087.002",
+    "T1069.002",
+    "T1482"
+   ],
+   "tables": [
+    "IdentityQueryEvents"
+   ],
+   "description": "LDAP queries recorded by Defender for Identity that enumerate admin groups, SPNs, delegation, AdminSDHolder or trusts in bulk from one device. SharpHound and similar collectors produce exactly this pattern."
+  },
+  {
+   "name": "Defender XDR - Alerts from three or more Defender products for the same user or device",
+   "path": "detections/defender/xdr-multi-stage-incident.yaml",
+   "area": "defender",
+   "severity": "High",
+   "tactics": [
+    "InitialAccess",
+    "LateralMovement"
+   ],
+   "techniques": [
+    "T1078",
+    "T1566"
+   ],
+   "tables": [
+    "AlertEvidence",
+    "AlertInfo"
+   ],
+   "description": "Within 24 hours, the same account or device appears in alerts from 3+ different Defender products (Endpoint, Office 365, Identity, Cloud Apps, Entra ID Protection). Cross-product correlation like this is the most reliable indicator of a real, multi-stage attack."
+  },
+  {
+   "name": "Microsoft Purview - DLP policy match on email or files",
+   "path": "detections/email/dlp-policy-match.yaml",
+   "area": "email",
+   "severity": "Medium",
+   "tactics": [
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1048",
+    "T1567"
+   ],
+   "tables": [
+    "OfficeActivity"
+   ],
+   "description": "Purview DLP rule matches (DlpRuleMatch) across Exchange, SharePoint, OneDrive and Teams, aggregated per user. Covers 'keyword-based DLP email monitoring' and 'non-encrypted sensitive data' via your sensitive information types."
+  },
+  {
+   "name": "Defender for Office 365 - External sender using an executive's display name",
+   "path": "detections/email/executive-display-name-impersonation.yaml",
+   "area": "email",
+   "severity": "Medium",
+   "tactics": [
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1566",
+    "T1656"
+   ],
+   "tables": [
+    "EmailEvents"
+   ],
+   "description": "Inbound mail from an external domain whose display name matches someone on your VIP watchlist. The core of business email compromise and gift-card scams - authentication checks pass because the attacker uses their own domain."
+  },
+  {
+   "name": "Defender for Office 365 - Internal user sending phish or malware",
+   "path": "detections/email/internal-phish-from-compromised-mailbox.yaml",
+   "area": "email",
+   "severity": "High",
+   "tactics": [
+    "LateralMovement",
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1534",
+    "T1566"
+   ],
+   "tables": [
+    "EmailEvents"
+   ],
+   "description": "Defender flagged intra-org or outbound mail from your own user as phish or malware. A strong indicator that the sending mailbox is compromised and being used for lateral phishing."
+  },
+  {
+   "name": "Exchange Online - Mailbox accessed by someone other than the owner",
+   "path": "detections/email/mailbox-accessed-by-non-owner.yaml",
+   "area": "email",
+   "severity": "Low",
+   "tactics": [
+    "Collection"
+   ],
+   "techniques": [
+    "T1114.002"
+   ],
+   "tables": [
+    "OfficeActivity"
+   ],
+   "description": "Mailbox activity where the logon is not the owner (delegate or admin), excluding service accounts. Covers 'access to archived emails' and executive mailbox snooping."
+  },
+  {
+   "name": "Exchange Online - Mailbox auditing disabled or audit bypass set",
+   "path": "detections/email/mailbox-audit-bypass-or-disabled.yaml",
+   "area": "email",
+   "severity": "High",
+   "tactics": [
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1562.008"
+   ],
+   "tables": [
+    "OfficeActivity"
+   ],
+   "description": "Set-Mailbox -AuditEnabled $false, Set-MailboxAuditBypassAssociation or changes to the admin audit log configuration. Turning off the evidence trail before mailbox theft (used by APT29)."
+  },
+  {
+   "name": "Exchange Online - Mailbox-level forwarding to an external address",
+   "path": "detections/email/mailbox-forwarding-smtp-set.yaml",
+   "area": "email",
+   "severity": "High",
+   "tactics": [
+    "Collection",
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1114.003"
+   ],
+   "tables": [
+    "OfficeActivity"
+   ],
+   "description": "Set-Mailbox with ForwardingSmtpAddress or ForwardingAddress. Unlike inbox rules, this forwards every message silently and is invisible to the user in Outlook."
+  },
+  {
+   "name": "Exchange Online - Bulk mail access (MailItemsAccessed)",
+   "path": "detections/email/mailitemsaccessed-bulk.yaml",
+   "area": "email",
+   "severity": "Medium",
+   "tactics": [
+    "Collection"
+   ],
+   "techniques": [
+    "T1114.002"
+   ],
+   "tables": [
+    "OfficeActivity"
+   ],
+   "description": "1,000+ mail items accessed for one mailbox within an hour, or any 'Bind' access by an application id outside your allowlist. MailItemsAccessed (audit premium / E5) is the only reliable way to see mailbox data theft through Graph or EWS."
+  },
+  {
+   "name": "Defender for Office 365 - User clicked through to a malicious URL",
+   "path": "detections/email/malicious-url-click-allowed.yaml",
+   "area": "email",
+   "severity": "High",
+   "tactics": [
+    "InitialAccess",
+    "Execution"
+   ],
+   "techniques": [
+    "T1566.002",
+    "T1204.001"
+   ],
+   "tables": [
+    "UrlClickEvents"
+   ],
+   "description": "Safe Links recorded a click on a URL classified as malicious where the user clicked through the warning page, or the click was allowed. Strongly suggests the user entered credentials or downloaded a payload."
+  },
+  {
+   "name": "Defender for Office 365 - Malware attachment delivered",
+   "path": "detections/email/malware-attachment-delivered.yaml",
+   "area": "email",
+   "severity": "High",
+   "tactics": [
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1566.001"
+   ],
+   "tables": [
+    "EmailAttachmentInfo",
+    "EmailEvents"
+   ],
+   "description": "An email whose attachment was detected as malware was delivered anyway (detection after delivery, allow-list override, or a policy gap). Covers 'malware sent via email attachments'."
+  },
+  {
+   "name": "Defender for Office 365 - User sending unusually high volume of external email",
+   "path": "detections/email/mass-outbound-email-from-user.yaml",
+   "area": "email",
+   "severity": "Medium",
+   "tactics": [
+    "Exfiltration",
+    "Impact"
+   ],
+   "techniques": [
+    "T1534",
+    "T1048"
+   ],
+   "tables": [
+    "EmailEvents"
+   ],
+   "description": "One internal mailbox sends to 200+ external recipients or 20+ external domains within an hour. Typical of a compromised mailbox used for phishing or spam, and of insider mass-mailing - covers 'excessive emails to external domains' and 'unusual sending patterns'."
+  },
+  {
+   "name": "Defender for Office 365 - Phishing email delivered to the inbox",
+   "path": "detections/email/phish-delivered-to-inbox.yaml",
+   "area": "email",
+   "severity": "High",
+   "tactics": [
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1566.001",
+    "T1566.002"
+   ],
+   "tables": [
+    "EmailEvents"
+   ],
+   "description": "A message that Defender for Office 365 classified as phish was still delivered (DeliveryAction Delivered, inbox or folder). The 'phishing email detection' use case done properly: blocked phish is noise, delivered phish is an incident."
+  },
+  {
+   "name": "Defender for Office 365 - Inbound email with a high-risk attachment type",
+   "path": "detections/email/risky-attachment-types-inbound.yaml",
+   "area": "email",
+   "severity": "Medium",
+   "tactics": [
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1566.001",
+    "T1027.006"
+   ],
+   "tables": [
+    "EmailAttachmentInfo",
+    "EmailEvents"
+   ],
+   "description": "Delivered inbound mail carrying file types that legitimate senders almost never use but initial- access brokers love: ISO/IMG/VHD containers, LNK, HTA, JS/VBS, OneNote, HTML smuggling files, CHM and password-protected archives. Covers 'unusual email attachments' even when the file is not yet known-bad."
+  },
+  {
+   "name": "Defender for Office 365 - Inbound mail failing DMARC delivered while claiming your domain",
+   "path": "detections/email/spoofing-dmarc-fail-delivered.yaml",
+   "area": "email",
+   "severity": "High",
+   "tactics": [
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1566",
+    "T1656"
+   ],
+   "tables": [
+    "EmailEvents"
+   ],
+   "description": "Inbound messages that claim to come from one of your own domains, fail DMARC/composite authentication, and were still delivered. Classic direct-domain spoofing used in CEO fraud - covers 'spoofed email addresses'."
+  },
+  {
+   "name": "Defender for Office 365 - Zero-hour auto purge failed to remove a threat",
+   "path": "detections/email/zap-failed-to-remove.yaml",
+   "area": "email",
+   "severity": "Medium",
+   "tactics": [
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1566"
+   ],
+   "tables": [
+    "EmailPostDeliveryEvents"
+   ],
+   "description": "Zero-hour auto purge (ZAP) tried to remove a phish/malware message after delivery but did not succeed. The malicious message is still sitting in a mailbox - manual remediation required."
+  },
+  {
+   "name": "Endpoint - Repeated crashes of the same application (possible exploitation)",
+   "path": "detections/endpoint/app-crash-burst.yaml",
+   "area": "endpoint",
+   "severity": "Low",
+   "tactics": [
+    "InitialAccess",
+    "Execution"
+   ],
+   "techniques": [
+    "T1203",
+    "T1190"
+   ],
+   "tables": [
+    "Event"
+   ],
+   "description": "Ten or more Application Error (event 1000) crashes of the same executable on one host within an hour. Exploit attempts and fuzzing against exposed services commonly crash them repeatedly - the 'multiple application crashes' use case."
+  },
+  {
+   "name": "Endpoint - Burst of Attack Surface Reduction blocks on one device",
+   "path": "detections/endpoint/asr-block-burst.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "Execution",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1204.002",
+    "T1059"
+   ],
+   "tables": [
+    "DeviceEvents"
+   ],
+   "description": "Five or more ASR rule blocks on one device within an hour (Office child process, credential theft from LSASS, obfuscated scripts, Win32 API from macros...). One block is a prevented event; a burst is someone actively trying."
+  },
+  {
+   "name": "Endpoint - Backup or disk-image files deleted",
+   "path": "detections/endpoint/backup-files-deleted.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "Impact"
+   ],
+   "techniques": [
+    "T1490",
+    "T1485"
+   ],
+   "tables": [
+    "DeviceFileEvents"
+   ],
+   "description": "Deletion of backup and VM image files (.vbk, .vib, .vbm, .bak, .tib, .bkf, .vhd(x), .vmdk, .wbcat). Attackers destroy backups before encryption so you have to pay - the 'backup file deletion' use case."
+  },
+  {
+   "name": "Endpoint - Beaconing (highly regular connections to one external host)",
+   "path": "detections/endpoint/beaconing-regular-intervals.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "CommandAndControl"
+   ],
+   "techniques": [
+    "T1071.001",
+    "T1573"
+   ],
+   "tables": [
+    "DeviceNetworkEvents"
+   ],
+   "description": "A process connects to the same public IP at near-constant intervals (low jitter) 50+ times in a day. C2 implants check in on a timer; humans and most software do not. Uses the standard deviation of the time between connections."
+  },
+  {
+   "name": "Endpoint - Browser extension written by a non-browser process",
+   "path": "detections/endpoint/browser-extension-installed-by-non-browser.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "Persistence",
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1176",
+    "T1539"
+   ],
+   "tables": [
+    "DeviceFileEvents"
+   ],
+   "description": "Files written into Chrome/Edge/Brave extension folders by something other than the browser itself. Malicious extensions installed this way steal session cookies and bypass MFA."
+  },
+  {
+   "name": "Endpoint - Non-browser process connecting to file-sharing, paste or tunnel services",
+   "path": "detections/endpoint/connection-to-file-sharing-paste-sites.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "CommandAndControl",
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1102",
+    "T1567",
+    "T1105"
+   ],
+   "tables": [
+    "DeviceNetworkEvents"
+   ],
+   "description": "A process that is not a browser connects to paste sites, anonymous file-sharing, webhook or tunnel services (pastebin, transfer.sh, file.io, gofile, anonfiles, ngrok, trycloudflare, webhook.site, discord CDN). Common for payload staging and exfiltration - the 'suspicious traffic to cloud services' use case."
+  },
+  {
+   "name": "Endpoint - Consumer VPN or anonymizer client in use",
+   "path": "detections/endpoint/consumer-vpn-or-anonymizer.yaml",
+   "area": "endpoint",
+   "severity": "Low",
+   "tactics": [
+    "CommandAndControl",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1090",
+    "T1572"
+   ],
+   "tables": [
+    "DeviceNetworkEvents"
+   ],
+   "description": "Network activity from known consumer VPN and anonymizer clients (NordVPN, ExpressVPN, ProtonVPN, Psiphon, Tor, Windscribe, Hotspot Shield...). Covers 'endpoint connections to non-business VPNs' - these tunnels blind proxy, DLP and DNS security."
+  },
+  {
+   "name": "Endpoint - Cryptocurrency miner activity",
+   "path": "detections/endpoint/crypto-miner.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "Impact"
+   ],
+   "techniques": [
+    "T1496"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "Process names or command-line arguments typical of crypto miners (xmrig, stratum+tcp, --donate- level, mining pool hosts), on Windows or Linux."
+  },
+  {
+   "name": "Endpoint - Antivirus detection that was not remediated",
+   "path": "detections/endpoint/defender-av-detection-not-remediated.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "Execution"
+   ],
+   "techniques": [
+    "T1204"
+   ],
+   "tables": [
+    "DeviceEvents"
+   ],
+   "description": "Defender Antivirus detected malware but the action was not successful (not quarantined/removed). The malware may still be running - a gap the default alerting does not always make obvious."
+  },
+  {
+   "name": "Endpoint - Microsoft Defender tampering or exclusion added",
+   "path": "detections/endpoint/defender-tampering.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1562.001"
+   ],
+   "tables": [
+    "DeviceEvents",
+    "DeviceProcessEvents"
+   ],
+   "description": "Set-MpPreference / Add-MpPreference used to disable real-time protection or add exclusions, or Defender reporting a tampering attempt. Ransomware operators do this minutes before deployment."
+  },
+  {
+   "name": "Endpoint - Dual-use / offensive tool executed",
+   "path": "detections/endpoint/dual-use-tools.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "Discovery",
+    "CredentialAccess",
+    "LateralMovement"
+   ],
+   "techniques": [
+    "T1087.002",
+    "T1003",
+    "T1046",
+    "T1570"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "Execution of tools that are legitimate in an admin's hands but appear in almost every intrusion: AdFind, SharpHound, Rubeus, Mimikatz, nmap, masscan, Impacket, PsExec, ngrok, chisel, rclone, nanodump. Matches on the original file name too, so renamed binaries are caught."
+  },
+  {
+   "name": "Endpoint - File permissions weakened or ownership taken",
+   "path": "detections/endpoint/file-permission-weakening.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1222.001",
+    "T1564.001"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "icacls granting Everyone/Users full control, takeown on system paths, or attrib hiding files with system+hidden flags. Used by ransomware to access locked files and by malware to hide."
+  },
+  {
+   "name": "Endpoint - Linux download piped to shell or executed from /tmp",
+   "path": "detections/endpoint/linux-download-and-execute.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "Execution",
+    "CommandAndControl"
+   ],
+   "techniques": [
+    "T1059.004",
+    "T1105"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "curl/wget piped straight into a shell, or a binary executed from /tmp, /dev/shm or /var/tmp. The standard first stage of cryptominers and Linux botnets."
+  },
+  {
+   "name": "Endpoint - Linux reverse shell command line",
+   "path": "detections/endpoint/linux-reverse-shell.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "Execution",
+    "CommandAndControl"
+   ],
+   "techniques": [
+    "T1059.004",
+    "T1071"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "Reverse shell one-liners on Linux endpoints/servers (bash /dev/tcp, nc -e, socat exec, python/perl/php socket shells, mkfifo pipes) from Defender for Endpoint on Linux."
+  },
+  {
+   "name": "Endpoint - LOLBin making an outbound internet connection",
+   "path": "detections/endpoint/lolbin-outbound-connection.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "CommandAndControl",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1218",
+    "T1105"
+   ],
+   "tables": [
+    "DeviceNetworkEvents"
+   ],
+   "description": "mshta, rundll32, regsvr32, certutil, bitsadmin, msbuild or installutil connecting to a public IP. These binaries rarely need the internet, and attackers use them to fetch payloads while looking like Windows."
+  },
+  {
+   "name": "Endpoint - Suspicious process opening a handle to LSASS",
+   "path": "detections/endpoint/lsass-access-non-system.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1003.001"
+   ],
+   "tables": [
+    "DeviceEvents"
+   ],
+   "description": "A process that is not a known security or system component opens LSASS (OpenProcessApiCall). Credential theft tools (Mimikatz, nanodump, procdump, custom loaders) all need this handle."
+  },
+  {
+   "name": "Endpoint - LSASS memory dump via command line",
+   "path": "detections/endpoint/lsass-dump-commandline.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1003.001"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "Command lines that dump LSASS: comsvcs.dll MiniDump, ProcDump against lsass, or Mimikatz sekurlsa modules. A successful dump exposes hashes and Kerberos tickets for everyone logged on."
+  },
+  {
+   "name": "Endpoint - Mass file deletion by one process",
+   "path": "detections/endpoint/mass-file-deletion.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "Impact"
+   ],
+   "techniques": [
+    "T1485",
+    "T1070.004"
+   ],
+   "tables": [
+    "DeviceFileEvents"
+   ],
+   "description": "A single process deletes 500+ files on one device in 10 minutes. Wipers, ransomware cleanup stages and malicious insiders all produce this pattern."
+  },
+  {
+   "name": "Endpoint - Mass file renames by one process (possible ransomware encryption)",
+   "path": "detections/endpoint/mass-file-rename.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "Impact"
+   ],
+   "techniques": [
+    "T1486"
+   ],
+   "tables": [
+    "DeviceFileEvents"
+   ],
+   "description": "A single process renames 200+ files on one device within 5 minutes. Behavioural encryption detection that does not depend on knowing the ransomware family."
+  },
+  {
+   "name": "Endpoint - Software installed on a server or remote-access tool installed anywhere",
+   "path": "detections/endpoint/new-software-installed.yaml",
+   "area": "endpoint",
+   "severity": "Low",
+   "tactics": [
+    "Persistence",
+    "CommandAndControl"
+   ],
+   "techniques": [
+    "T1219",
+    "T1072"
+   ],
+   "tables": [
+    "Event"
+   ],
+   "description": "MSI installation (MsiInstaller event 11707) on a server, or installation of a remote access tool (AnyDesk, TeamViewer, ScreenConnect, Atera, RustDesk, Splashtop) on any machine. Covers 'new software installations' without alerting on every workstation update."
+  },
+  {
+   "name": "Endpoint - Heavily obfuscated PowerShell or cmd command line",
+   "path": "detections/endpoint/obfuscated-command-line.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "DefenseEvasion",
+    "Execution"
+   ],
+   "techniques": [
+    "T1027",
+    "T1059.001",
+    "T1059.003"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "Command lines showing classic obfuscation: caret/quote insertion in cmd, string reversal, char-code concatenation, Invoke-Obfuscation tokens, -join of character arrays and long Base64 blobs. Obfuscation by itself is rare in legitimate admin work."
+  },
+  {
+   "name": "Endpoint - Office application spawned a shell or LOLBin",
+   "path": "detections/endpoint/office-spawns-shell.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "InitialAccess",
+    "Execution"
+   ],
+   "techniques": [
+    "T1566.001",
+    "T1204.002"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "Word, Excel, PowerPoint or Outlook launched cmd, PowerShell, a script host or a LOLBin. The classic chain of a malicious macro or weaponized document."
+  },
+  {
+   "name": "Endpoint - Unusually large print volume by one user",
+   "path": "detections/endpoint/print-volume-spike.yaml",
+   "area": "endpoint",
+   "severity": "Low",
+   "tactics": [
+    "Exfiltration",
+    "Collection"
+   ],
+   "techniques": [
+    "T1020"
+   ],
+   "tables": [
+    "Event"
+   ],
+   "description": "A user printed 200+ pages within an hour (PrintService event 307). Covers 'printing large volumes of sensitive data' - printing is an exfiltration channel that bypasses most network controls."
+  },
+  {
+   "name": "Endpoint - Remote thread or APC injection into a sensitive process",
+   "path": "detections/endpoint/process-injection-remote-thread.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "DefenseEvasion",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1055"
+   ],
+   "tables": [
+    "DeviceEvents"
+   ],
+   "description": "Defender for Endpoint recorded a remote thread creation or APC queue into lsass, winlogon, explorer, svchost or a browser from an unusual source process. Core technique of Cobalt Strike, Meterpreter and most loaders."
+  },
+  {
+   "name": "Endpoint - Ransom note files written across many folders",
+   "path": "detections/endpoint/ransom-note-creation.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "Impact"
+   ],
+   "techniques": [
+    "T1486"
+   ],
+   "tables": [
+    "DeviceFileEvents"
+   ],
+   "description": "The same note-like file name (README, DECRYPT, RECOVER, HOW_TO, RESTORE...) written into 20+ folders within 10 minutes. Ransomware drops its note in every directory it encrypts."
+  },
+  {
+   "name": "Endpoint - Rare executable seen on one device only (fleet prevalence)",
+   "path": "detections/endpoint/rare-process-first-seen.yaml",
+   "area": "endpoint",
+   "severity": "Low",
+   "tactics": [
+    "Execution"
+   ],
+   "techniques": [
+    "T1204.002"
+   ],
+   "tables": [
+    "DeviceFileCertificateInfo",
+    "DeviceProcessEvents"
+   ],
+   "description": "An executable (by SHA256) that ran on exactly one device in the last 7 days and is not signed by a trusted publisher. Prevalence is one of the strongest generic malware signals: legitimate software is almost never unique to one machine."
+  },
+  {
+   "name": "Endpoint - Rare process making an outbound internet connection",
+   "path": "detections/endpoint/rare-process-internet-connection.yaml",
+   "area": "endpoint",
+   "severity": "Low",
+   "tactics": [
+    "CommandAndControl"
+   ],
+   "techniques": [
+    "T1071"
+   ],
+   "tables": [
+    "DeviceNetworkEvents"
+   ],
+   "description": "A process (by SHA256) that connects to the internet from only one device in the last 7 days. Covers 'abnormal endpoint communication': new implants are rare by definition, while legitimate software talks to the internet from many machines."
+  },
+  {
+   "name": "Endpoint - Rclone or MEGA tooling used to copy data to cloud storage",
+   "path": "detections/endpoint/rclone-exfiltration.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1567.002"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "Rclone (often renamed) or MEGAcmd copying data out. The most common exfiltration tool in double- extortion ransomware cases. Matches on command-line flags as well as the file name, so renamed binaries are caught too."
+  },
+  {
+   "name": "Endpoint - Critical registry persistence or defense-evasion key modified",
+   "path": "detections/endpoint/registry-critical-persistence.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "Persistence",
+    "DefenseEvasion",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1546.012",
+    "T1547.004",
+    "T1547.005",
+    "T1546.010",
+    "T1562.001",
+    "T1112"
+   ],
+   "tables": [
+    "DeviceRegistryEvents"
+   ],
+   "description": "Writes to registry locations that should almost never change: Image File Execution Options debuggers, Winlogon Shell/Userinit, LSA authentication/security packages, AppInit_DLLs, Defender policy disablement, and RDP enablement. Covers 'unusual registry modifications' with high fidelity."
+  },
+  {
+   "name": "Endpoint - Run key pointing to a user-writable path or script host",
+   "path": "detections/endpoint/run-key-persistence.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "Persistence"
+   ],
+   "techniques": [
+    "T1547.001"
+   ],
+   "tables": [
+    "DeviceRegistryEvents"
+   ],
+   "description": "A Run / RunOnce registry value set to a binary in Temp, AppData, Public or ProgramData, or to a script host / LOLBin. Simple, common and effective autostart persistence."
+  },
+  {
+   "name": "Endpoint - schtasks.exe creates a task running a script host or user-path binary",
+   "path": "detections/endpoint/scheduled-task-suspicious.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "Persistence",
+    "Execution"
+   ],
+   "techniques": [
+    "T1053.005"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "schtasks /create whose action runs PowerShell, mshta, rundll32, regsvr32, wscript or a binary from AppData/Temp/Public/ProgramData, or runs as SYSTEM from such paths."
+  },
+  {
+   "name": "Endpoint - Security or backup service stopped or deleted",
+   "path": "detections/endpoint/security-tool-service-stopped.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "Impact",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1489",
+    "T1562.001",
+    "T1490"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "net/sc/Stop-Service/taskkill against Defender, EDR agents, backup (Veeam, Acronis, Windows Backup), VSS or SQL writers. Ransomware precursor and covers 'access/tampering with backup servers'."
+  },
+  {
+   "name": "Endpoint - Shadow copies or backups deleted (ransomware precursor)",
+   "path": "detections/endpoint/shadow-copy-deletion.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "Impact"
+   ],
+   "techniques": [
+    "T1490"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "vssadmin / wmic / PowerShell deleting shadow copies, wbadmin deleting backups, or bcdedit disabling recovery. Almost every ransomware family runs one of these minutes before encryption."
+  },
+  {
+   "name": "Endpoint - File or process hash matches threat intelligence",
+   "path": "detections/endpoint/threat-intel-file-hash-match.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "Execution"
+   ],
+   "techniques": [
+    "T1204.002"
+   ],
+   "tables": [
+    "DeviceFileEvents",
+    "DeviceProcessEvents",
+    "ThreatIntelIndicators"
+   ],
+   "description": "SHA256 of a created file or launched process matches an active file-hash indicator in Sentinel threat intelligence. Covers 'file hashes matching known threats' and 'execution of known malware hashes'."
+  },
+  {
+   "name": "Endpoint - Unsigned executable launched from a user-writable folder",
+   "path": "detections/endpoint/unsigned-binary-from-user-path.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "Execution",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1204.002",
+    "T1036"
+   ],
+   "tables": [
+    "DeviceFileCertificateInfo",
+    "DeviceProcessEvents"
+   ],
+   "description": "A process whose image is not signed (or signed by an untrusted certificate) runs from Downloads, Temp, AppData, Public or ProgramData. Covers 'execution of unsigned binaries' while ignoring the many unsigned tools that live in Program Files."
+  },
+  {
+   "name": "Endpoint - Many files copied to removable media",
+   "path": "detections/endpoint/usb-file-copy-burst.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1052.001"
+   ],
+   "tables": [
+    "DeviceFileEvents"
+   ],
+   "description": "100+ files written to a removable drive within 30 minutes by one user. A simple insider-exfiltration signal that works without a DLP product."
+  },
+  {
+   "name": "Endpoint - USB mass storage mounted on a server or critical device",
+   "path": "detections/endpoint/usb-mass-storage-on-server.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "Exfiltration",
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1052.001",
+    "T1091"
+   ],
+   "tables": [
+    "DeviceEvents",
+    "DeviceInfo"
+   ],
+   "description": "A removable drive was mounted on a server. Covers 'USB device usage on critical systems' - on servers there is rarely a legitimate reason, and USB is both a malware vector and an exfiltration path."
+  },
+  {
+   "name": "Endpoint - Known vulnerable driver loaded (BYOVD)",
+   "path": "detections/endpoint/vulnerable-driver-loaded.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "PrivilegeEscalation",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1068",
+    "T1562.001",
+    "T1014"
+   ],
+   "tables": [
+    "DeviceEvents"
+   ],
+   "description": "A driver commonly abused in 'bring your own vulnerable driver' attacks was loaded. Ransomware crews use these signed-but-vulnerable drivers to kill EDR from the kernel (e.g. RTCore64, gdrv, dbutil, aswArPot, Zemana, procexp152 copies)."
+  },
+  {
+   "name": "Endpoint - Web server or database engine spawned a shell",
+   "path": "detections/endpoint/webserver-spawns-shell.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "Execution",
+    "Persistence"
+   ],
+   "techniques": [
+    "T1505.003",
+    "T1190",
+    "T1059"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "w3wp, Exchange UMWorkerProcess, Tomcat/Java, httpd, nginx, PHP or sqlservr launched cmd, PowerShell, whoami or a LOLBin. Evidence of a working web shell or command injection - a 'malicious process chain' with very few false positives."
+  },
+  {
+   "name": "Endpoint - Web server process wrote a script file (web shell drop)",
+   "path": "detections/endpoint/webshell-file-written.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "Persistence",
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1505.003",
+    "T1190"
+   ],
+   "tables": [
+    "DeviceFileEvents"
+   ],
+   "description": "IIS (w3wp), Apache, nginx, Tomcat or PHP wrote a .aspx/.asp/.php/.jsp/.jspx/.ashx file. That is how web shells land after a file-upload or deserialization exploit - the 'malicious file uploads' use case."
+  },
+  {
+   "name": "Endpoint - WMI provider host spawned a shell (remote WMI execution)",
+   "path": "detections/endpoint/wmi-spawns-shell.yaml",
+   "area": "endpoint",
+   "severity": "Medium",
+   "tactics": [
+    "Execution",
+    "LateralMovement"
+   ],
+   "techniques": [
+    "T1047"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "WmiPrvSE.exe launched cmd, PowerShell or a script host - the footprint of wmiexec, CrackMapExec and other WMI-based lateral movement."
+  },
+  {
+   "name": "Entra ID - Sign-in from an anonymizing service (Tor, anonymous VPN)",
+   "path": "detections/identity/entra-anonymous-ip-or-tor-sign-in.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "InitialAccess",
+    "CommandAndControl"
+   ],
+   "techniques": [
+    "T1078.004",
+    "T1090.003"
+   ],
+   "tables": [
+    "AADUserRiskEvents"
+   ],
+   "description": "Entra ID Protection flagged a sign-in from an anonymized IP address (Tor exit node or anonymizing VPN). Covers the 'traffic from Tor exit nodes' use case for identities without needing your own Tor feed."
+  },
+  {
+   "name": "Entra ID - New secret or certificate added to an application",
+   "path": "detections/identity/entra-app-credential-added.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "Persistence"
+   ],
+   "techniques": [
+    "T1098.001"
+   ],
+   "tables": [
+    "AuditLogs"
+   ],
+   "description": "A client secret or certificate was added to an app registration or service principal. Adding credentials to an existing, already-trusted app is a quiet persistence technique (seen in the SolarWinds intrusion)."
+  },
+  {
+   "name": "Entra ID - High-risk application permission granted to a service principal",
+   "path": "detections/identity/entra-app-only-permission-granted.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "Persistence",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1098.003",
+    "T1528"
+   ],
+   "tables": [
+    "AuditLogs"
+   ],
+   "description": "An admin granted an application (app-only) permission such as Mail.Read, Files.ReadWrite.All or RoleManagement.ReadWrite.Directory to a service principal. App-only permissions apply to the whole tenant with no user context, so a malicious or compromised app can read every mailbox. This is a different audit operation from user consent and is often missed."
+  },
+  {
+   "name": "Entra ID - Application registered with a redirect URI or by a non-admin",
+   "path": "detections/identity/entra-app-registration-created.yaml",
+   "area": "identity",
+   "severity": "Low",
+   "tactics": [
+    "Persistence"
+   ],
+   "techniques": [
+    "T1098.001",
+    "T1550.001"
+   ],
+   "tables": [
+    "AuditLogs"
+   ],
+   "description": "A new app registration. Attackers register their own apps to phish consent or to keep API access; registrations by regular users are a policy smell (disable 'users can register applications')."
+  },
+  {
+   "name": "Entra ID - Brute force against a single account",
+   "path": "detections/identity/entra-bruteforce-single-account.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1110.001"
+   ],
+   "tables": [
+    "SigninLogs"
+   ],
+   "description": "10 or more failed password attempts against one account within 10 minutes. Complements the spray rule (many users, few attempts) by catching the opposite pattern: one user, many attempts."
+  },
+  {
+   "name": "Entra ID - Brute force against an account followed by a successful sign-in",
+   "path": "detections/identity/entra-bruteforce-then-success.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess",
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1110.001",
+    "T1078.004"
+   ],
+   "tables": [
+    "SigninLogs"
+   ],
+   "description": "10+ failures for one account followed by a success for the same account within an hour. Treat as compromised unless the success came from the user's usual device."
+  },
+  {
+   "name": "Entra ID - Conditional Access policy created, changed or deleted",
+   "path": "detections/identity/entra-conditional-access-changed.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "DefenseEvasion",
+    "Persistence"
+   ],
+   "techniques": [
+    "T1556.009"
+   ],
+   "tables": [
+    "AuditLogs"
+   ],
+   "description": "Changes to Conditional Access can quietly exempt an attacker's account or location from MFA. Every change here deserves a second pair of eyes."
+  },
+  {
+   "name": "Entra ID - Domain added, verified or federation settings changed",
+   "path": "detections/identity/entra-domain-federation-changed.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "Persistence",
+    "DefenseEvasion",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1484.002"
+   ],
+   "tables": [
+    "AuditLogs"
+   ],
+   "description": "Changes to tenant domains or their federation (authentication) settings. A malicious federated domain lets an attacker mint tokens for any user (Golden SAML / APT29 technique)."
+  },
+  {
+   "name": "Entra ID - Sign-in by a dormant account (no activity for 30+ days)",
+   "path": "detections/identity/entra-dormant-account-sign-in.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "InitialAccess",
+    "Persistence"
+   ],
+   "techniques": [
+    "T1078.004"
+   ],
+   "tables": [
+    "SigninLogs"
+   ],
+   "description": "A successful interactive sign-in by an account that had no successful sign-in in the previous 30 days. Dormant accounts are a favourite persistence target because nobody notices them being used."
+  },
+  {
+   "name": "Entra ID - Repeated failed sign-ins for an admin account",
+   "path": "detections/identity/entra-failed-admin-sign-ins.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1110"
+   ],
+   "tables": [
+    "IdentityInfo",
+    "SigninLogs"
+   ],
+   "description": "Five or more failed sign-ins in 30 minutes for an account that holds a directory role. Attacks on admins deserve a lower threshold than regular users."
+  },
+  {
+   "name": "Entra ID - Privileged directory role assigned",
+   "path": "detections/identity/entra-global-admin-assigned.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "PrivilegeEscalation",
+    "Persistence"
+   ],
+   "techniques": [
+    "T1098.003"
+   ],
+   "tables": [
+    "AuditLogs"
+   ],
+   "description": "A user or service principal was added to a high-privilege directory role such as Global Administrator or Privileged Role Administrator. Every one of these should map to an approved change."
+  },
+  {
+   "name": "Entra ID - Member added to a role-assignable or security-sensitive group",
+   "path": "detections/identity/entra-group-membership-sensitive.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "Persistence",
+    "PrivilegeEscalation",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1098"
+   ],
+   "tables": [
+    "AuditLogs"
+   ],
+   "description": "Membership change on groups whose names indicate privilege (admins, privileged, PIM, break-glass, Conditional Access exclusions). CA exclusion groups are a quiet way to bypass MFA for an attacker account."
+  },
+  {
+   "name": "Entra ID - Guest user invited or added to a group",
+   "path": "detections/identity/entra-guest-invited-and-privileged.yaml",
+   "area": "identity",
+   "severity": "Low",
+   "tactics": [
+    "Persistence",
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1136.003",
+    "T1098"
+   ],
+   "tables": [
+    "AuditLogs"
+   ],
+   "description": "An external (B2B) guest was invited or added to a group. Guests added to privileged or sensitive groups are a common cross-tenant persistence trick."
+  },
+  {
+   "name": "Entra ID - User confirmed at high risk by ID Protection",
+   "path": "detections/identity/entra-high-risk-user.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "InitialAccess",
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1078.004"
+   ],
+   "tables": [
+    "AADUserRiskEvents"
+   ],
+   "description": "Any ID Protection risk detection rated high (leaked credentials, password spray, unfamiliar features, malicious IP...). Forwards Microsoft's identity ML into the SOC queue with full context."
+  },
+  {
+   "name": "Entra ID - Successful sign-in using legacy authentication",
+   "path": "detections/identity/entra-legacy-auth-success.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "InitialAccess",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1078.004"
+   ],
+   "tables": [
+    "SigninLogs"
+   ],
+   "description": "Successful sign-in through a legacy protocol (IMAP, POP, SMTP AUTH, Exchange ActiveSync basic, older Office clients). Legacy auth cannot do MFA, so it is the favorite door for password spraying."
+  },
+  {
+   "name": "Entra ID - Exchange Online / Outlook sign-in failures burst",
+   "path": "detections/identity/entra-mailbox-login-failures.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1110"
+   ],
+   "tables": [
+    "SigninLogs"
+   ],
+   "description": "Many failed sign-ins to Exchange Online, Outlook or ActiveSync for one account - the 'multiple failed email logins' use case. Mail clients are the usual target of password attacks because of legacy protocols."
+  },
+  {
+   "name": "Entra ID - Federated credential added to an app or managed identity",
+   "path": "detections/identity/entra-managed-identity-federated-credential.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "Persistence"
+   ],
+   "techniques": [
+    "T1098.001"
+   ],
+   "tables": [
+    "AuditLogs"
+   ],
+   "description": "A federated identity credential (workload identity federation) was added. It lets an external identity provider (GitHub, another cloud, an attacker's OIDC issuer) obtain tokens for the app - a secretless backdoor that no secret scanner will ever find."
+  },
+  {
+   "name": "Entra ID - Multiple password resets or changes for one account",
+   "path": "detections/identity/entra-many-password-changes.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "Persistence",
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1098"
+   ],
+   "tables": [
+    "AuditLogs"
+   ],
+   "description": "Three or more password changes or resets for the same account in 24 hours. Points to an attacker and the real user fighting over the account, or abuse of self-service password reset."
+  },
+  {
+   "name": "Entra ID - MFA push fatigue (repeated MFA denials for one user)",
+   "path": "detections/identity/entra-mfa-fatigue.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1621"
+   ],
+   "tables": [
+    "SigninLogs"
+   ],
+   "description": "Five or more MFA denials or timeouts (500121) for one user inside 15 minutes. The attacker already has the password and is spamming push prompts hoping the user taps Approve. ApprovedAfterFatigue = true means a sign-in succeeded in the same window: treat that as a compromised account. Number matching in Microsoft Authenticator is the real fix."
+  },
+  {
+   "name": "Entra ID - Successful sign-in from a country never used by the account",
+   "path": "detections/identity/entra-new-country-sign-in.yaml",
+   "area": "identity",
+   "severity": "Low",
+   "tactics": [
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1078.004"
+   ],
+   "tables": [
+    "SigninLogs"
+   ],
+   "description": "A successful sign-in from a country the account has not signed in from in the previous 14 days. A practical, low-noise version of 'login from new location'."
+  },
+  {
+   "name": "Entra ID - Password spray from a single IP",
+   "path": "detections/identity/entra-password-spray.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1110.003"
+   ],
+   "tables": [
+    "SigninLogs"
+   ],
+   "description": "One IP address fails Entra ID sign-in against 15 or more different accounts inside 30 minutes, using invalid-password error codes. That spread across many users with few attempts each is how password spraying stays under smart lockout."
+  },
+  {
+   "name": "Entra ID - Privileged role activated outside business hours",
+   "path": "detections/identity/entra-pim-role-activation-offhours.yaml",
+   "area": "identity",
+   "severity": "Low",
+   "tactics": [
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1078.004"
+   ],
+   "tables": [
+    "AuditLogs"
+   ],
+   "description": "A PIM role activation outside 07:00-20:00 (UTC by default). Attackers with stolen admin credentials often work while the owner is asleep."
+  },
+  {
+   "name": "Entra ID - Password reset or MFA change for a privileged user",
+   "path": "detections/identity/entra-privileged-password-reset.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "Persistence",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1098"
+   ],
+   "tables": [
+    "AuditLogs",
+    "IdentityInfo"
+   ],
+   "description": "A password reset or authentication-method change on an account that holds an admin role. Resetting an admin's credentials is a fast way to take over a tenant; every one should be expected."
+  },
+  {
+   "name": "Entra ID - OAuth consent granted with high-risk permissions",
+   "path": "detections/identity/entra-risky-oauth-consent.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess",
+    "Persistence"
+   ],
+   "techniques": [
+    "T1528"
+   ],
+   "tables": [
+    "AuditLogs"
+   ],
+   "description": "A user or admin consented to an application that requested mailbox, file or directory-wide permissions. Illicit consent grants give persistent API access that survives a password reset."
+  },
+  {
+   "name": "Entra ID - Burst of failed service principal sign-ins",
+   "path": "detections/identity/entra-service-principal-failure-burst.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1110"
+   ],
+   "tables": [
+    "AADServicePrincipalSignInLogs"
+   ],
+   "description": "A service principal fails authentication 20+ times in an hour. Points to a leaked or rotated secret being tried from somewhere it shouldn't be, or an attacker probing app credentials."
+  },
+  {
+   "name": "Entra ID - Account used from 3+ different devices within an hour",
+   "path": "detections/identity/entra-shared-account-many-devices.yaml",
+   "area": "identity",
+   "severity": "Low",
+   "tactics": [
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1078"
+   ],
+   "tables": [
+    "SigninLogs"
+   ],
+   "description": "One account signs in successfully from three or more distinct registered devices within an hour. Indicates shared credentials, or a stolen session being replayed alongside the real user."
+  },
+  {
+   "name": "Entra ID - One account signing in from many IP addresses in an hour",
+   "path": "detections/identity/entra-sign-in-many-ips.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "InitialAccess",
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1078.004"
+   ],
+   "tables": [
+    "SigninLogs"
+   ],
+   "description": "Successful sign-ins for a single account from 10+ distinct IP addresses within an hour. Covers 'high volume of logins' and shared/abused credentials better than a raw login count."
+  },
+  {
+   "name": "Entra ID - Successful sign-ins from 3+ countries in one hour",
+   "path": "detections/identity/entra-sign-in-multiple-countries.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1078.004"
+   ],
+   "tables": [
+    "SigninLogs"
+   ],
+   "description": "One account signs in successfully from three or more countries within an hour. Not physically possible for a person; typical of token theft (AiTM phishing) or credential sharing."
+  },
+  {
+   "name": "Entra ID - Smart lockout triggered for many accounts",
+   "path": "detections/identity/entra-smart-lockout-burst.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1110.003"
+   ],
+   "tables": [
+    "SigninLogs"
+   ],
+   "description": "Entra smart lockout (50053) fired for 5+ different accounts within 30 minutes. One lockout is a user problem; many at once is an active password attack against the tenant."
+  },
+  {
+   "name": "Entra ID - Successful sign-in from an IP that just password-sprayed",
+   "path": "detections/identity/entra-spray-followed-by-success.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess",
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1110.003",
+    "T1078.004"
+   ],
+   "tables": [
+    "SigninLogs"
+   ],
+   "description": "An IP that failed against 10+ accounts then produces a hit within the next hour: a successful sign- in, or a correct password that was only stopped by password expiry, MFA or Conditional Access. In every case the attacker now holds a valid password - reset it even if MFA blocked the login."
+  },
+  {
+   "name": "Entra ID - Burst of failed self-service password reset attempts",
+   "path": "detections/identity/entra-sspr-abuse.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1098"
+   ],
+   "tables": [
+    "AuditLogs"
+   ],
+   "description": "Five or more failed self-service password reset attempts for one account in an hour. Attackers who phished the phone number or email try SSPR to take the account over."
+  },
+  {
+   "name": "Entra ID - Token theft or session replay detected by ID Protection",
+   "path": "detections/identity/entra-token-theft-risk-detections.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1539",
+    "T1550.001",
+    "T1557"
+   ],
+   "tables": [
+    "AADUserRiskEvents"
+   ],
+   "description": "Entra ID Protection detections that indicate stolen tokens or replayed sessions (anomalous token, token issuer anomaly, attacker-in-the-middle, adversary-in-the-middle). These are the signals behind AiTM phishing and 'OAuth token replay' scenarios, and MFA does not stop them."
+  },
+  {
+   "name": "Entra ID - Cloud user created manually (not by HR / directory sync)",
+   "path": "detections/identity/entra-user-created-outside-sync.yaml",
+   "area": "identity",
+   "severity": "Low",
+   "tactics": [
+    "Persistence"
+   ],
+   "techniques": [
+    "T1136.003"
+   ],
+   "tables": [
+    "AuditLogs"
+   ],
+   "description": "A user account created directly in Entra ID by a person rather than by Entra Connect sync or your HR provisioning app. Backdoor accounts are usually created this way."
+  },
+  {
+   "name": "Linux - Repeated sudo failures or sudo to an interactive root shell",
+   "path": "detections/linux/sudo-failures-and-root-shell.yaml",
+   "area": "linux",
+   "severity": "Medium",
+   "tactics": [
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1548.003"
+   ],
+   "tables": [
+    "Syslog"
+   ],
+   "description": "From syslog (authpriv): 3+ sudo authentication failures for a user in 15 minutes, or a successful sudo that launches an interactive root shell (su, bash, sh -i). The 'privilege escalation via sudo' use case."
+  },
+  {
+   "name": "SharePoint / OneDrive - Anonymous 'Anyone' link created",
+   "path": "detections/m365/anonymous-link-created.yaml",
+   "area": "m365",
+   "severity": "Low",
+   "tactics": [
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1567"
+   ],
+   "tables": [
+    "OfficeActivity"
+   ],
+   "description": "An 'Anyone with the link' sharing link was created. Anyone who obtains the URL can download the content without signing in - the M365 equivalent of a public bucket."
+  },
+  {
+   "name": "SharePoint - Mass access to files on sensitive sites",
+   "path": "detections/m365/mass-file-access-sensitive-sites.yaml",
+   "area": "m365",
+   "severity": "Medium",
+   "tactics": [
+    "Collection"
+   ],
+   "techniques": [
+    "T1213.002",
+    "T1530"
+   ],
+   "tables": [
+    "OfficeActivity"
+   ],
+   "description": "One user opens or downloads 100+ distinct files within an hour on SharePoint sites listed in the 'SensitiveSites' watchlist (finance, HR, legal, M&A). Covers 'PII data access', 'access to financial records', 'sensitive file access patterns' and 'mass file access attempts'."
+  },
+  {
+   "name": "SharePoint / OneDrive - Mass file deletion by one user",
+   "path": "detections/m365/mass-file-deletion-sharepoint.yaml",
+   "area": "m365",
+   "severity": "Medium",
+   "tactics": [
+    "Impact"
+   ],
+   "techniques": [
+    "T1485"
+   ],
+   "tables": [
+    "OfficeActivity"
+   ],
+   "description": "One user deletes 500+ files from SharePoint/OneDrive within an hour. Insider sabotage, cloud ransomware or an attacker covering tracks."
+  },
+  {
+   "name": "Power Automate - Flow created that sends data to external services",
+   "path": "detections/m365/power-automate-flow-external-connector.yaml",
+   "area": "m365",
+   "severity": "Low",
+   "tactics": [
+    "Exfiltration",
+    "Persistence"
+   ],
+   "techniques": [
+    "T1020",
+    "T1567"
+   ],
+   "tables": [
+    "CloudAppEvents"
+   ],
+   "description": "A Power Automate flow was created or edited by a user. Flows that forward mail or files to HTTP endpoints or personal accounts are a quiet, persistent exfiltration channel that survives password resets."
+  },
+  {
+   "name": "SharePoint / OneDrive - Files shared with personal email domains",
+   "path": "detections/m365/sharing-with-personal-domains.yaml",
+   "area": "m365",
+   "severity": "Medium",
+   "tactics": [
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1567",
+    "T1537"
+   ],
+   "tables": [
+    "OfficeActivity"
+   ],
+   "description": "Sharing invitations to free-mail domains (gmail, outlook.com, yahoo, proton...). Covers 'file sharing with non-business domains' - one of the most common insider exfiltration paths."
+  },
+  {
+   "name": "Teams - External user opens a chat posing as IT or security",
+   "path": "detections/m365/teams-external-chat-impersonation.yaml",
+   "area": "m365",
+   "severity": "High",
+   "tactics": [
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1566.003",
+    "T1656"
+   ],
+   "tables": [
+    "CloudAppEvents"
+   ],
+   "description": "A one-on-one chat created by an external tenant user whose display name contains help desk / IT support / security / Microsoft. This is exactly how Teams-based phishing (e.g. Midnight Blizzard, ransomware 'help desk' callbacks) starts."
+  },
+  {
+   "name": "Network - Allowed cleartext protocol to the internet (Telnet, FTP, TFTP, rsh)",
+   "path": "detections/network/cleartext-protocols-to-internet.yaml",
+   "area": "network",
+   "severity": "Medium",
+   "tactics": [
+    "Exfiltration",
+    "CommandAndControl"
+   ],
+   "techniques": [
+    "T1048.003",
+    "T1071"
+   ],
+   "tables": [
+    "CommonSecurityLog"
+   ],
+   "description": "Allowed outbound Telnet, FTP, TFTP or r-services to a public IP. Covers 'unusual protocol usage' and 'non-encrypted traffic' - credentials and data cross the internet in clear text, and these are classic exfiltration channels."
+  },
+  {
+   "name": "Network - Single client generating an extreme DNS query volume",
+   "path": "detections/network/dns-high-query-volume.yaml",
+   "area": "network",
+   "severity": "Low",
+   "tactics": [
+    "CommandAndControl"
+   ],
+   "techniques": [
+    "T1071.004"
+   ],
+   "tables": [],
+   "description": "One client sends 10,000+ DNS queries in an hour (ASIM DNS). Covers 'high volume of DNS queries' - DNS tunneling, DGA malware and misbehaving software all show up here."
+  },
+  {
+   "name": "Network - Many NXDOMAIN responses (possible DGA malware)",
+   "path": "detections/network/dns-nxdomain-dga.yaml",
+   "area": "network",
+   "severity": "Medium",
+   "tactics": [
+    "CommandAndControl"
+   ],
+   "techniques": [
+    "T1568.002"
+   ],
+   "tables": [],
+   "description": "One client gets NXDOMAIN for 100+ distinct names within an hour (ASIM DNS). Domain generation algorithms try hundreds of random domains until one resolves."
+  },
+  {
+   "name": "Network - Possible DNS tunneling (many very long subdomains)",
+   "path": "detections/network/dns-tunneling-long-labels.yaml",
+   "area": "network",
+   "severity": "Medium",
+   "tactics": [
+    "CommandAndControl",
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1071.004",
+    "T1048.003"
+   ],
+   "tables": [],
+   "description": "A client resolves 50+ names with a 40+ character label within 15 minutes. Long, random labels carry encoded data in DNS tunneling tools (iodine, dnscat2) and DNS beacons. Built on the ASIM DNS parser (_Im_Dns), so it works with Windows DNS (AMA), Infoblox, Cisco Umbrella, Zscaler, Defender and any other ASIM-normalized DNS source - not only the legacy DnsEvents table."
+  },
+  {
+   "name": "Network - Inbound RDP, SMB or WinRM allowed from the internet",
+   "path": "detections/network/exposed-admin-services-inbound.yaml",
+   "area": "network",
+   "severity": "High",
+   "tactics": [
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1133",
+    "T1021"
+   ],
+   "tables": [
+    "CommonSecurityLog"
+   ],
+   "description": "Firewall allows inbound sessions from public IPs to RDP, SMB, WinRM, VNC or Telnet on internal hosts. Covers 'remote desktop exposure via misconfigured' perimeter rules - the top ransomware entry vector."
+  },
+  {
+   "name": "Network - Horizontal sweep of many hosts on one port",
+   "path": "detections/network/host-sweep-horizontal.yaml",
+   "area": "network",
+   "severity": "Medium",
+   "tactics": [
+    "Discovery",
+    "LateralMovement"
+   ],
+   "techniques": [
+    "T1046",
+    "T1018"
+   ],
+   "tables": [
+    "CommonSecurityLog"
+   ],
+   "description": "One internal source connects to 50+ distinct hosts on the same port in 10 minutes. Worm-like spread, SMB/RDP sweeps and ransomware staging look like this."
+  },
+  {
+   "name": "Network - Unusually large ICMP volume from one host (possible tunneling)",
+   "path": "detections/network/icmp-tunneling-volume.yaml",
+   "area": "network",
+   "severity": "Medium",
+   "tactics": [
+    "CommandAndControl",
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1095",
+    "T1048"
+   ],
+   "tables": [
+    "CommonSecurityLog"
+   ],
+   "description": "More than 1 MB of ICMP traffic or 1,000+ ICMP packets from one internal host to one external host within an hour. Normal pings are tiny; ICMP tunnels (icmpsh, ptunnel) carry real data."
+  },
+  {
+   "name": "Network - Large outbound transfer to one external IP (firewall CEF)",
+   "path": "detections/network/large-outbound-transfer.yaml",
+   "area": "network",
+   "severity": "Medium",
+   "tactics": [
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1048",
+    "T1041"
+   ],
+   "tables": [
+    "CommonSecurityLog"
+   ],
+   "description": "More than 1 GB sent from one internal host to one public IP within an hour, from firewall CEF logs. A simple, vendor-neutral exfiltration signal."
+  },
+  {
+   "name": "Network - Internal host resolves a domain never seen in the organization",
+   "path": "detections/network/newly-observed-domain.yaml",
+   "area": "network",
+   "severity": "Low",
+   "tactics": [
+    "CommandAndControl",
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1568",
+    "T1583.001"
+   ],
+   "tables": [],
+   "description": "Domains queried today that no client resolved in the previous 14 days, contacted by at most two hosts. A practical, data-driven stand-in for 'access to newly registered domains' that needs no external NRD feed: fresh attacker infrastructure is new to you by definition."
+  },
+  {
+   "name": "Network - Internal host repeatedly blocked reaching many external destinations",
+   "path": "detections/network/outbound-denied-to-many-destinations.yaml",
+   "area": "network",
+   "severity": "Medium",
+   "tactics": [
+    "CommandAndControl",
+    "Discovery"
+   ],
+   "techniques": [
+    "T1071",
+    "T1046"
+   ],
+   "tables": [
+    "CommonSecurityLog"
+   ],
+   "description": "An internal host is blocked trying to reach 30+ different external IPs or ports within an hour. Infected hosts trying fallback C2 servers, and malware probing egress, produce this pattern - covers 'external connection attempts from internal hosts' and 'connection attempts to blocked ports'."
+  },
+  {
+   "name": "Network - Vertical port scan against one host",
+   "path": "detections/network/port-scan-vertical.yaml",
+   "area": "network",
+   "severity": "Medium",
+   "tactics": [
+    "Discovery",
+    "Reconnaissance"
+   ],
+   "techniques": [
+    "T1046",
+    "T1595.001"
+   ],
+   "tables": [
+    "CommonSecurityLog"
+   ],
+   "description": "One source attempts 50+ distinct destination ports on a single host within 10 minutes (firewall logs). Covers 'port scanning or reconnaissance'."
+  },
+  {
+   "name": "Network - DNS resolution of a threat-intelligence domain",
+   "path": "detections/network/ti-domain-match-dns.yaml",
+   "area": "network",
+   "severity": "High",
+   "tactics": [
+    "CommandAndControl"
+   ],
+   "techniques": [
+    "T1071.004",
+    "T1568"
+   ],
+   "tables": [],
+   "description": "Any ASIM-normalized DNS query (Windows DNS, Infoblox, Umbrella, Zscaler, Defender...) for a domain present in active threat intelligence."
+  },
+  {
+   "name": "Network - Firewall traffic to or from a threat-intelligence IP",
+   "path": "detections/network/ti-ip-match-firewall.yaml",
+   "area": "network",
+   "severity": "High",
+   "tactics": [
+    "CommandAndControl"
+   ],
+   "techniques": [
+    "T1071",
+    "T1095"
+   ],
+   "tables": [
+    "CommonSecurityLog",
+    "ThreatIntelIndicators"
+   ],
+   "description": "Allowed firewall sessions (CEF) where the source or destination matches an active IP indicator in Sentinel threat intelligence. Covers 'outbound traffic to known malicious IPs', 'traffic to known malicious IPs' and 'communication with C2 servers' using your own TI feeds."
+  },
+  {
+   "name": "Network - Outbound traffic to countries outside the business footprint",
+   "path": "detections/network/traffic-to-high-risk-countries.yaml",
+   "area": "network",
+   "severity": "Low",
+   "tactics": [
+    "CommandAndControl",
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1071"
+   ],
+   "tables": [
+    "CommonSecurityLog"
+   ],
+   "description": "Allowed outbound sessions to countries in the 'BlockedCountries' list (ISO country names), geolocated with geo_info_from_ip_address. Covers 'internal traffic to non-business countries'. Edit the list to match your business."
+  },
+  {
+   "name": "Network - Outbound traffic volume anomaly per host (time-series)",
+   "path": "detections/network/traffic-volume-anomaly.yaml",
+   "area": "network",
+   "severity": "Medium",
+   "tactics": [
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1048",
+    "T1030"
+   ],
+   "tables": [
+    "CommonSecurityLog"
+   ],
+   "description": "Hourly outbound bytes per internal host are compared with that host's own 7-day pattern using series_decompose_anomalies; strong positive outliers above 500 MB alert. Covers 'unusual traffic spikes' with a per-host baseline instead of one global threshold."
+  },
+  {
+   "name": "Web - Application Gateway WAF blocking a burst of attacks from one client",
+   "path": "detections/network/waf-attack-burst.yaml",
+   "area": "network",
+   "severity": "Medium",
+   "tactics": [
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1190"
+   ],
+   "tables": [
+    "AzureDiagnostics"
+   ],
+   "description": "25+ WAF matches (SQL injection, XSS, LFI, RCE rule groups) from one client IP within 10 minutes on Azure Application Gateway. Covers 'web application exploitation' and 'known exploit payloads'."
+  },
+  {
+   "name": "Web - WAF matched an attack but did not block it (detection mode)",
+   "path": "detections/network/waf-detection-mode-hits.yaml",
+   "area": "network",
+   "severity": "Medium",
+   "tactics": [
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1190"
+   ],
+   "tables": [
+    "AzureDiagnostics"
+   ],
+   "description": "Application Gateway WAF rule matches with action 'Matched'/'Detected' rather than 'Blocked': the request reached your application. Worth reviewing for every SQLi/RCE/LFI rule group."
+  },
+  {
+   "name": "Web - Exploit payloads in requested URLs (Log4Shell, traversal, SSRF, command injection)",
+   "path": "detections/network/web-exploit-patterns-in-url.yaml",
+   "area": "network",
+   "severity": "High",
+   "tactics": [
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1190",
+    "T1552.005"
+   ],
+   "tables": [
+    "CommonSecurityLog"
+   ],
+   "description": "Proxy/WAF CEF logs (RequestURL) containing high-confidence exploit strings: JNDI lookups, directory traversal to sensitive files, cloud metadata SSRF and shell command injection. Works with any CEF- forwarding WAF or proxy."
+  },
+  {
+   "name": "Windows - Several different accounts locked out in a short window",
+   "path": "detections/windows/account-lockout-burst.yaml",
+   "area": "windows",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1110.003"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "Five or more different accounts locked out (4740) within 15 minutes. One lockout is a forgotten password; many at once is password spraying against Active Directory."
+  },
+  {
+   "name": "Windows - PowerShell started with an encoded command",
+   "path": "detections/windows/encoded-powershell.yaml",
+   "area": "windows",
+   "severity": "Medium",
+   "tactics": [
+    "Execution",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1059.001",
+    "T1027"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "Process creation (4688) of powershell.exe / pwsh.exe with -EncodedCommand (or any abbreviation such as -enc or -e) followed by a Base64 blob. Requires command-line auditing in process creation events."
+  },
+  {
+   "name": "Windows - Repeated failed logons for admin-named accounts",
+   "path": "detections/windows/failed-admin-logons.yaml",
+   "area": "windows",
+   "severity": "Medium",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1110"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "10+ failed logons (4625) in 30 minutes for accounts named like administrators (Administrator, adm-*, *-admin). The 'multiple failed admin logins' use case for on-prem AD."
+  },
+  {
+   "name": "Windows - Group Policy object modified",
+   "path": "detections/windows/gpo-modified.yaml",
+   "area": "windows",
+   "severity": "Medium",
+   "tactics": [
+    "DefenseEvasion",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1484.001"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "Directory Service change (5136) on a groupPolicyContainer object. Attackers with domain admin rights push ransomware or disable defenses domain-wide through GPOs."
+  },
+  {
+   "name": "Windows - Possible Kerberoasting (many RC4 service tickets for one account)",
+   "path": "detections/windows/kerberoasting-rc4-tgs.yaml",
+   "area": "windows",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1558.003"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "One account requests RC4-encrypted (0x17) service tickets for 5+ different service accounts in an hour (4769). Modern environments use AES; bulk RC4 requests are the fingerprint of Rubeus / GetUserSPNs."
+  },
+  {
+   "name": "Windows - One account logging on to many hosts over the network",
+   "path": "detections/windows/lateral-movement-network-logon-burst.yaml",
+   "area": "windows",
+   "severity": "Medium",
+   "tactics": [
+    "LateralMovement"
+   ],
+   "techniques": [
+    "T1021.002",
+    "T1078"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "An account performs network logons (type 3) to 10+ different hosts within an hour. Typical of lateral movement with harvested credentials, worm-like spread, or ransomware deployment by PsExec."
+  },
+  {
+   "name": "Windows - Newly created account added to a privileged group within an hour",
+   "path": "detections/windows/new-account-added-to-privileged-group.yaml",
+   "area": "windows",
+   "severity": "High",
+   "tactics": [
+    "Persistence",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1136.002",
+    "T1098.007"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "An account is created (4720) and added to Domain Admins / Administrators / another privileged group within an hour. Legitimate onboarding rarely grants admin on day one; attackers do it in minutes."
+  },
+  {
+   "name": "Windows - NTLMv1 authentication in use",
+   "path": "detections/windows/ntlmv1-authentication.yaml",
+   "area": "windows",
+   "severity": "Low",
+   "tactics": [
+    "CredentialAccess",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1557.001",
+    "T1550.002"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "A successful logon (4624) negotiated with NTLM V1. NTLMv1 hashes can be cracked or relayed trivially; seeing it means either a legacy system or a downgrade attack."
+  },
+  {
+   "name": "Windows - Suspicious PowerShell script block (4104)",
+   "path": "detections/windows/powershell-scriptblock-suspicious.yaml",
+   "area": "windows",
+   "severity": "High",
+   "tactics": [
+    "Execution",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1059.001",
+    "T1562.001"
+   ],
+   "tables": [
+    "Event"
+   ],
+   "description": "PowerShell Script Block Logging (event 4104, Microsoft-Windows-PowerShell/Operational) shows download cradles, AMSI bypass or credential-theft keywords. Note: 4104 arrives in the Event table, not SecurityEvent."
+  },
+  {
+   "name": "Windows - Member added to a privileged AD or local group",
+   "path": "detections/windows/privileged-group-member-added.yaml",
+   "area": "windows",
+   "severity": "High",
+   "tactics": [
+    "Persistence",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1098.007"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "Someone was added to Domain Admins, Enterprise Admins, Administrators or another highly privileged group (events 4728, 4732, 4756). For these events TargetUserName holds the group name and MemberName holds the added account."
+  },
+  {
+   "name": "Windows - RDP / network logon brute force against one host",
+   "path": "detections/windows/rdp-bruteforce.yaml",
+   "area": "windows",
+   "severity": "Medium",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1110.001",
+    "T1021.001"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "20+ failed logons (4625) from one source to one host in 15 minutes. With Network Level Authentication, failed RDP attempts are logged as LogonType 3 rather than 10, so both are counted."
+  },
+  {
+   "name": "Windows - Successful RDP logon from a public IP address",
+   "path": "detections/windows/rdp-logon-from-public-ip.yaml",
+   "area": "windows",
+   "severity": "High",
+   "tactics": [
+    "InitialAccess",
+    "LateralMovement"
+   ],
+   "techniques": [
+    "T1133",
+    "T1021.001"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "LogonType 10 (RDP) success from a non-private IP. Exposed RDP is still the #1 ransomware entry point; this tells you it is not only exposed but being used."
+  },
+  {
+   "name": "Windows - Scheduled task created that runs a script host or user-writable binary",
+   "path": "detections/windows/scheduled-task-created-4698.yaml",
+   "area": "windows",
+   "severity": "Medium",
+   "tactics": [
+    "Persistence",
+    "Execution"
+   ],
+   "techniques": [
+    "T1053.005"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "Scheduled task registration (4698) whose action runs PowerShell, cmd, mshta, rundll32, regsvr32 or a binary from Temp/AppData/Public. TaskName and TaskContent are read from EventData because they are not promoted columns."
+  },
+  {
+   "name": "Windows - Event log cleared (Security, System or any other log)",
+   "path": "detections/windows/security-log-cleared.yaml",
+   "area": "windows",
+   "severity": "High",
+   "tactics": [
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1070.001"
+   ],
+   "tables": [
+    "Event",
+    "SecurityEvent"
+   ],
+   "description": "The Security log was cleared (1102) or any other Windows event log was cleared (System log event 104, e.g. after wevtutil cl). Attackers clear logs after hands-on-keyboard activity to remove evidence; on a server this should essentially never happen."
+  },
+  {
+   "name": "Windows - Service account used for interactive or RDP logon",
+   "path": "detections/windows/service-account-interactive-logon.yaml",
+   "area": "windows",
+   "severity": "Medium",
+   "tactics": [
+    "InitialAccess",
+    "LateralMovement"
+   ],
+   "techniques": [
+    "T1078.002"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "A logon (4624) of type 2 (interactive) or 10 (RDP) by an account that follows service-account naming. Service accounts should log on as services or batch jobs only; a human using one usually means a stolen credential."
+  },
+  {
+   "name": "Windows - Suspicious service install (System log 7045)",
+   "path": "detections/windows/service-installed-7045-suspicious-path.yaml",
+   "area": "windows",
+   "severity": "High",
+   "tactics": [
+    "Persistence",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1543.003",
+    "T1569.002"
+   ],
+   "tables": [
+    "Event"
+   ],
+   "description": "Same logic as the 4697 rule, but using System log event 7045 from the Service Control Manager. 4697 needs 'Audit Security System Extension' enabled, which most environments never turn on; 7045 is logged by default on every Windows host, so this is usually the rule that actually fires."
+  },
+  {
+   "name": "Windows - Service installed from a user-writable path or with a shell command",
+   "path": "detections/windows/service-installed-suspicious-path.yaml",
+   "area": "windows",
+   "severity": "High",
+   "tactics": [
+    "Persistence",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1543.003",
+    "T1569.002"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "A new service (4697) whose binary lives in Temp, AppData, ProgramData or Public, or that launches cmd / PowerShell. PsExec-style lateral movement and many persistence kits look exactly like this. Requires the 'Audit Security System Extension' policy; if you don't have it, use the 7045 version of this rule."
+  },
+  {
+   "name": "Windows - User account created, enabled or password reset by another account",
+   "path": "detections/windows/user-account-created-or-enabled.yaml",
+   "area": "windows",
+   "severity": "Low",
+   "tactics": [
+    "Persistence"
+   ],
+   "techniques": [
+    "T1136.002",
+    "T1098"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "Account lifecycle events 4720 (created), 4722 (enabled) and 4724 (password reset by someone else). Re-enabling a disabled account is a classic stealthy persistence move."
+  }
+ ]
+}

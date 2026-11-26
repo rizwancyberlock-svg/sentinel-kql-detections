@@ -1,0 +1,49 @@
+id: ff265afd-7292-5ac3-9ade-3bdb5cd019f0
+name: Endpoint - Mass file renames by one process (possible ransomware encryption)
+description: |
+  A single process renames 200+ files on one device within 5 minutes. Behavioural encryption detection
+  that does not depend on knowing the ransomware family.
+
+  False positives: Sync clients, photo organisers and build systems. Exclude by process name after reviewing the
+  NewExtensions column.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceFileEvents
+queryFrequency: 15m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+relevantTechniques:
+  - T1486
+query: |
+  DeviceFileEvents
+  | where ActionType == "FileRenamed"
+  | summarize
+      Renamed = count(),
+      NewExtensions = make_set(tostring(split(FileName, ".")[-1]), 10),
+      SampleFiles = make_set(FolderPath, 5)
+      by DeviceName, InitiatingProcessFileName, InitiatingProcessAccountName, bin(TimeGenerated, 5m)
+  | where Renamed >= 200
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

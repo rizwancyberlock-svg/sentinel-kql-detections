@@ -1,0 +1,47 @@
+id: 2aef13ca-b5c3-54c4-8164-9e2fd2653809
+name: Entra ID - Cloud user created manually (not by HR / directory sync)
+description: |
+  A user account created directly in Entra ID by a person rather than by Entra Connect sync or your HR
+  provisioning app. Backdoor accounts are usually created this way.
+
+  False positives: Cloud-only service or break-glass accounts created by the identity team.
+severity: Low
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+relevantTechniques:
+  - T1136.003
+query: |
+  AuditLogs
+  | where OperationName == "Add user" and Result == "success"
+  | extend Actor = tostring(InitiatedBy.user.userPrincipalName), ActorApp = tostring(InitiatedBy.app.displayName),
+           NewUser = tostring(TargetResources[0].userPrincipalName), ActorIP = tostring(InitiatedBy.user.ipAddress)
+  | where isnotempty(Actor)                       // a human did it, not a sync / provisioning service principal
+  | where NewUser !has "#EXT#"                    // guests are handled by the guest-invite rule
+  | project TimeGenerated, NewUser, Actor, ActorIP, CorrelationId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: NewUser
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ActorIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

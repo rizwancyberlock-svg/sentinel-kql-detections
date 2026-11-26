@@ -1,0 +1,44 @@
+id: c2b2ed03-fa14-52ca-b03f-cdc0588a2f65
+name: Windows - One account logging on to many hosts over the network
+description: |
+  An account performs network logons (type 3) to 10+ different hosts within an hour. Typical of
+  lateral movement with harvested credentials, worm-like spread, or ransomware deployment by PsExec.
+
+  False positives: Vulnerability scanners, backup and management service accounts - exclude them by name.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - LateralMovement
+relevantTechniques:
+  - T1021.002
+  - T1078
+query: |
+  SecurityEvent
+  | where EventID == 4624 and LogonType == 3
+  | where TargetUserName !endswith "$" and TargetUserName !in~ ("ANONYMOUS LOGON", "-")
+  | summarize Hosts = dcount(Computer), HostList = make_set(Computer, 30), Sources = make_set(IpAddress, 10) by TargetUserName, TargetDomainName, bin(TimeGenerated, 1h)
+  | where Hosts >= 10
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: TargetUserName
+      - identifier: NTDomain
+        columnName: TargetDomainName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,51 @@
+id: 41d7cd70-fe34-5fb5-9e99-bbef2f2d7ce6
+name: Azure - Database export or disk/snapshot SAS export
+description: |
+  SQL database export to a BACPAC, or a managed disk / snapshot opened for export with a SAS URL
+  (beginGetAccess). Either gives a complete offline copy of the data - the 'cloud database snapshot
+  export' scenario.
+
+  False positives: Migrations and DR tests. Should always have a ticket.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+  - Collection
+relevantTechniques:
+  - T1537
+  - T1530
+query: |
+  AzureActivity
+  | where OperationNameValue in~ ("MICROSOFT.SQL/SERVERS/DATABASES/EXPORT/ACTION", "MICROSOFT.COMPUTE/DISKS/BEGINGETACCESS/ACTION", "MICROSOFT.COMPUTE/SNAPSHOTS/BEGINGETACCESS/ACTION", "MICROSOFT.DBFORPOSTGRESQL/FLEXIBLESERVERS/BACKUPANDEXPORT/ACTION")
+  | where ActivityStatusValue in~ ("Success", "Succeeded", "Start", "Started")
+  | project TimeGenerated, OperationNameValue, Caller, CallerIpAddress, SubscriptionId, _ResourceId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: _ResourceId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

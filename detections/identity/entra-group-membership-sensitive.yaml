@@ -1,0 +1,47 @@
+id: 60350c51-c6da-57a4-ae53-d693b9b53bf2
+name: Entra ID - Member added to a role-assignable or security-sensitive group
+description: |
+  Membership change on groups whose names indicate privilege (admins, privileged, PIM, break-glass,
+  Conditional Access exclusions). CA exclusion groups are a quiet way to bypass MFA for an attacker
+  account.
+
+  False positives: Identity-team changes. Adjust the keyword list to your group naming convention.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - PrivilegeEscalation
+  - DefenseEvasion
+relevantTechniques:
+  - T1098
+query: |
+  let sensitive = dynamic(["admin", "privileged", "pim", "breakglass", "break-glass", "exclude", "exclusion", "bypass", "global", "tier0", "tier 0"]);
+  AuditLogs
+  | where OperationName == "Add member to group" and Result == "success"
+  | extend GroupName = tostring(TargetResources[1].displayName),
+           Member = coalesce(tostring(TargetResources[0].userPrincipalName), tostring(TargetResources[0].displayName)),
+           Actor = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName))
+  | where GroupName has_any (sensitive)
+  | project TimeGenerated, GroupName, Member, Actor, CorrelationId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Member
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

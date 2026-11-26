@@ -1,0 +1,62 @@
+id: 45ceb344-38af-5faa-b0b6-423302bb6f86
+name: Azure - RBAC role assignment created
+description: |
+  A new Azure RBAC role assignment. Review who received which role at which scope - Owner or User
+  Access Administrator at subscription scope is the attacker's goal.
+
+  False positives: IaC pipelines and PIM. Built-in role IDs to watch: Owner 8e3af657-a8ff-443c-a75c-2fe8c4bcb635, User
+  Access Administrator 18d7d88d-d35e-4fb5-a5c3-7773c20a72d9.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - PrivilegeEscalation
+  - Persistence
+relevantTechniques:
+  - T1098.003
+query: |
+  AzureActivity
+  | where OperationNameValue =~ "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | extend RequestBody = parse_json(tostring(parse_json(tostring(Properties_d)).requestbody))
+  | extend
+      RoleDefinitionId = tostring(RequestBody.Properties.RoleDefinitionId),
+      AssignedPrincipalId = tostring(RequestBody.Properties.PrincipalId),
+      Scope = tostring(RequestBody.Properties.Scope)
+  | extend RoleGuid = tostring(split(RoleDefinitionId, "/")[-1])
+  | extend RoleName = case(
+      RoleGuid == "8e3af657-a8ff-443c-a75c-2fe8c4bcb635", "Owner",
+      RoleGuid == "18d7d88d-d35e-4fb5-a5c3-7773c20a72d9", "User Access Administrator",
+      RoleGuid == "b24988ac-6180-42a0-ab88-20f7382dd24c", "Contributor",
+      "Other - see RoleDefinitionId")
+  | extend HighPrivilege = RoleName in ("Owner", "User Access Administrator", "Contributor")
+  | project TimeGenerated, Caller, CallerIpAddress, SubscriptionId, Scope, RoleName, HighPrivilege, RoleDefinitionId, AssignedPrincipalId, _ResourceId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: _ResourceId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

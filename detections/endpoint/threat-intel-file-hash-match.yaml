@@ -1,0 +1,62 @@
+id: 6cece3ba-9c99-50c7-aa8c-d681d92c011c
+name: Endpoint - File or process hash matches threat intelligence
+description: |
+  SHA256 of a created file or launched process matches an active file-hash indicator in Sentinel
+  threat intelligence. Covers 'file hashes matching known threats' and 'execution of known malware
+  hashes'.
+
+  False positives: Indicator quality. Filter on Confidence if your feeds are noisy.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceFileEvents
+      - DeviceProcessEvents
+      - ThreatIntelIndicators
+queryFrequency: 1h
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+relevantTechniques:
+  - T1204.002
+query: |
+  let hashes =
+      ThreatIntelIndicators
+      | where TimeGenerated > ago(14d)
+      | where IsActive == true and ObservableKey startswith "file:hashes"
+      | summarize arg_max(TimeGenerated, Confidence, ObservableValue) by Id
+      | project Hash = tolower(ObservableValue), Confidence;
+  union
+      (DeviceFileEvents | where TimeGenerated > ago(1h) | project TimeGenerated, DeviceName, Account = InitiatingProcessAccountName, FileName, FolderPath, SHA256, Source = "File written"),
+      (DeviceProcessEvents | where TimeGenerated > ago(1h) | project TimeGenerated, DeviceName, Account = AccountName, FileName, FolderPath, SHA256, Source = "Process executed")
+  | where isnotempty(SHA256)
+  | extend Hash = tolower(SHA256)
+  | join kind=inner hashes on Hash
+  | project TimeGenerated, DeviceName, Account, Source, FileName, FolderPath, SHA256, Confidence
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: Account
+  - entityType: FileHash
+    fieldMappings:
+      - identifier: Algorithm
+        columnName: SHA256
+      - identifier: Value
+        columnName: SHA256
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

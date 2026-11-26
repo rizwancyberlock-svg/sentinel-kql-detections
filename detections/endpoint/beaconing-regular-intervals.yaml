@@ -1,0 +1,55 @@
+id: cdcb99c6-0c7e-5c2f-8de1-a8c6081ad370
+name: Endpoint - Beaconing (highly regular connections to one external host)
+description: |
+  A process connects to the same public IP at near-constant intervals (low jitter) 50+ times in a day.
+  C2 implants check in on a timer; humans and most software do not. Uses the standard deviation of the
+  time between connections.
+
+  False positives: Update agents, monitoring and telemetry clients also beacon. Exclude them by process after the first
+  week.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceNetworkEvents
+queryFrequency: 1d
+queryPeriod: 1d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+relevantTechniques:
+  - T1071.001
+  - T1573
+query: |
+  let minConnections = 50;
+  let maxJitterRatio = 0.1;   // stdev / mean of the interval
+  DeviceNetworkEvents
+  | where RemoteIPType == "Public" and ActionType == "ConnectionSuccess"
+  | where InitiatingProcessFileName !in~ ("MsSense.exe", "SenseNdr.exe", "MsMpEng.exe", "OneDrive.exe", "Teams.exe", "ms-teams.exe", "svchost.exe")
+  | project TimeGenerated, DeviceName, InitiatingProcessFileName, RemoteIP, RemoteUrl
+  | sort by DeviceName, InitiatingProcessFileName, RemoteIP, TimeGenerated asc
+  | extend Delta = iff(prev(DeviceName) == DeviceName and prev(InitiatingProcessFileName) == InitiatingProcessFileName and prev(RemoteIP) == RemoteIP, datetime_diff("second", TimeGenerated, prev(TimeGenerated)), long(null))
+  | where isnotnull(Delta) and Delta > 0
+  | summarize Connections = count(), MeanInterval = avg(Delta), StdevInterval = stdev(Delta), Url = any(RemoteUrl) by DeviceName, InitiatingProcessFileName, RemoteIP
+  | where Connections >= minConnections and StdevInterval / MeanInterval <= maxJitterRatio
+  | extend MeanIntervalSeconds = round(MeanInterval, 1)
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: RemoteIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

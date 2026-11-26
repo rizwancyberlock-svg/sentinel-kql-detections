@@ -1,0 +1,48 @@
+id: bcdf1aa0-fae0-53b3-8893-3483b2010188
+name: Azure - Diagnostic setting deleted
+description: |
+  A diagnostic setting was deleted, which stops resource logs flowing to Log Analytics / Sentinel. The
+  cloud equivalent of clearing the event log.
+
+  False positives: Logging re-architecture by the platform team, normally through IaC service principals.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+relevantTechniques:
+  - T1562.008
+query: |
+  AzureActivity
+  | where OperationNameValue =~ "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | project TimeGenerated, Caller, CallerIpAddress, SubscriptionId, ResourceGroup, _ResourceId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: _ResourceId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

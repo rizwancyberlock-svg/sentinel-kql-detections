@@ -1,0 +1,50 @@
+id: 4efb654d-3292-5756-90ee-88041edb2e2d
+name: Endpoint - Antivirus detection that was not remediated
+description: |
+  Defender Antivirus detected malware but the action was not successful (not quarantined/removed). The
+  malware may still be running - a gap the default alerting does not always make obvious.
+
+  False positives: Detections in archives/mail stores that Defender cannot clean in place. Still needs manual cleanup.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+relevantTechniques:
+  - T1204
+query: |
+  DeviceEvents
+  | where ActionType == "AntivirusDetection"
+  | extend Fields = parse_json(AdditionalFields)
+  | extend ThreatName = tostring(Fields.ThreatName), WasRemediated = tostring(Fields.WasRemediated), Action = tostring(Fields.Action)
+  | where WasRemediated != "true"
+  | project TimeGenerated, DeviceName, ThreatName, Action, WasRemediated, FileName, FolderPath, SHA1, InitiatingProcessAccountName
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+  - entityType: File
+    fieldMappings:
+      - identifier: Name
+        columnName: FileName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

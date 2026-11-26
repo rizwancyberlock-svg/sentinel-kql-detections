@@ -1,0 +1,50 @@
+id: 0cf74675-82a7-5d2a-a150-4e4010dfa3eb
+name: Endpoint - Remote thread or APC injection into a sensitive process
+description: |
+  Defender for Endpoint recorded a remote thread creation or APC queue into lsass, winlogon, explorer,
+  svchost or a browser from an unusual source process. Core technique of Cobalt Strike, Meterpreter
+  and most loaders.
+
+  False positives: Some EDR, DLP and accessibility tools inject legitimately. Build an allowlist from 7 days of data
+  before enabling incidents.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1055
+query: |
+  let targets = dynamic(["lsass.exe", "winlogon.exe", "explorer.exe", "svchost.exe", "spoolsv.exe", "msedge.exe", "chrome.exe", "firefox.exe", "notepad.exe"]);
+  let benignSources = dynamic(["MsMpEng.exe", "MsSense.exe", "csrss.exe", "services.exe", "wininit.exe", "smss.exe", "SenseIR.exe"]);
+  DeviceEvents
+  | where ActionType in ("CreateRemoteThreadApiCall", "QueueUserApcRemoteApiCall")
+  | where FileName in~ (targets)
+  | where InitiatingProcessFileName !in~ (benignSources)
+  | project TimeGenerated, DeviceName, ActionType, SourceProcess = InitiatingProcessFileName, SourceCommandLine = InitiatingProcessCommandLine, TargetProcess = FileName, InitiatingProcessAccountName
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

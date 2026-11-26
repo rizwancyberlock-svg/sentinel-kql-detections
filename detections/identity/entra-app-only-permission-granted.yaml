@@ -1,0 +1,62 @@
+id: c85faaf5-8eaa-5edb-87aa-55214fd62b9c
+name: Entra ID - High-risk application permission granted to a service principal
+description: |
+  An admin granted an application (app-only) permission such as Mail.Read, Files.ReadWrite.All or
+  RoleManagement.ReadWrite.Directory to a service principal. App-only permissions apply to the whole
+  tenant with no user context, so a malicious or compromised app can read every mailbox. This is a
+  different audit operation from user consent and is often missed.
+
+  False positives: Onboarding of sanctioned integrations (backup, e-discovery, security tools). Keep an allowlist of
+  approved app IDs and alert on everything else.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1098.003
+  - T1528
+query: |
+  let riskyAppRoles = dynamic(["Mail.Read", "Mail.ReadWrite", "Mail.Send", "Files.Read.All", "Files.ReadWrite.All", "Sites.Read.All", "Sites.ReadWrite.All", "Sites.FullControl.All", "Directory.ReadWrite.All", "RoleManagement.ReadWrite.Directory", "AppRoleAssignment.ReadWrite.All", "Application.ReadWrite.All", "User.ReadWrite.All", "full_access_as_app"]);
+  AuditLogs
+  | where OperationName == "Add app role assignment to service principal"
+  | where Result == "success"
+  | mv-expand Prop = TargetResources[0].modifiedProperties
+  | where tostring(Prop.displayName) == "AppRole.Value"
+  | extend GrantedPermission = trim(@'"', tostring(Prop.newValue))
+  | where GrantedPermission in (riskyAppRoles)
+  | extend
+      TargetApp = tostring(TargetResources[0].displayName),
+      Actor = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),
+      ActorIP = tostring(InitiatedBy.user.ipAddress)
+  | project TimeGenerated, TargetApp, GrantedPermission, Actor, ActorIP, CorrelationId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Actor
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ActorIP
+  - entityType: CloudApplication
+    fieldMappings:
+      - identifier: Name
+        columnName: TargetApp
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

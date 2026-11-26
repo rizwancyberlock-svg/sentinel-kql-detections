@@ -1,0 +1,50 @@
+id: e6336b84-49df-5ec1-9305-0e94ebdf9ede
+name: Endpoint - File permissions weakened or ownership taken
+description: |
+  icacls granting Everyone/Users full control, takeown on system paths, or attrib hiding files with
+  system+hidden flags. Used by ransomware to access locked files and by malware to hide.
+
+  False positives: Some installers use icacls. Grants to Everyone with full control are rarely needed.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+relevantTechniques:
+  - T1222.001
+  - T1564.001
+query: |
+  DeviceProcessEvents
+  | where (FileName =~ "icacls.exe" and ProcessCommandLine has "/grant" and ProcessCommandLine has_any ("Everyone:F", "Everyone:(F)", "*S-1-1-0:F", "Users:F", "Everyone:(OI)(CI)F"))
+      or (FileName =~ "takeown.exe" and ProcessCommandLine has_any ("/r", @"C:\Windows", @"C:\ProgramData"))
+      or (FileName =~ "attrib.exe" and ProcessCommandLine has "+h" and ProcessCommandLine has "+s")
+  | project TimeGenerated, DeviceName, AccountName, FileName, ProcessCommandLine, InitiatingProcessFileName
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+  - entityType: Process
+    fieldMappings:
+      - identifier: CommandLine
+        columnName: ProcessCommandLine
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,44 @@
+id: 1837e13f-8b5f-566e-869f-16be4865e5a4
+name: Network - Internal host repeatedly blocked reaching many external destinations
+description: |
+  An internal host is blocked trying to reach 30+ different external IPs or ports within an hour.
+  Infected hosts trying fallback C2 servers, and malware probing egress, produce this pattern - covers
+  'external connection attempts from internal hosts' and 'connection attempts to blocked ports'.
+
+  False positives: Misconfigured apps with hard-coded external endpoints and NTP/DNS clients.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: CEF
+    dataTypes:
+      - CommonSecurityLog
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+  - Discovery
+relevantTechniques:
+  - T1071
+  - T1046
+query: |
+  CommonSecurityLog
+  | where DeviceAction in~ ("deny", "drop", "block", "blocked", "reset-both", "denied")
+  | where ipv4_is_private(SourceIP) and not(ipv4_is_private(DestinationIP))
+  | summarize Destinations = dcount(DestinationIP), Ports = dcount(DestinationPort), SamplePorts = make_set(DestinationPort, 15), Blocks = count() by SourceIP, bin(TimeGenerated, 1h)
+  | where Destinations >= 30 or Ports >= 20
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

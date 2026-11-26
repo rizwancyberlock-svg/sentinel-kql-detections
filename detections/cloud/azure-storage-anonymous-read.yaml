@@ -1,0 +1,43 @@
+id: e46e3483-f11b-5bd8-8ffa-038c72b6731a
+name: Azure - Anonymous reads from blob storage
+description: |
+  Successful anonymous (unauthenticated) blob reads, aggregated by account and client IP. Confirms
+  that data in a public container is actually being pulled - covers 'publicly exposed cloud buckets'
+  with evidence rather than configuration only.
+
+  False positives: Intentionally public content (website assets, software downloads).
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureStorageAccount
+    dataTypes:
+      - StorageBlobLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+  - Exfiltration
+relevantTechniques:
+  - T1530
+query: |
+  StorageBlobLogs
+  | where AuthenticationType == "Anonymous"
+  | where OperationName in ("GetBlob", "ListBlobs", "GetContainerProperties") and toint(StatusCode) between (200 .. 299)
+  | extend ClientIP = tostring(split(CallerIpAddress, ":")[0])
+  | summarize Requests = count(), BytesOut = sum(ResponseBodySize), SampleUris = make_set(Uri, 5) by AccountName, ClientIP, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ClientIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

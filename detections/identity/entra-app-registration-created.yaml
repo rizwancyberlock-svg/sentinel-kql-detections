@@ -1,0 +1,49 @@
+id: 584e3bd3-4a22-5907-b474-442ae22a46b1
+name: Entra ID - Application registered with a redirect URI or by a non-admin
+description: |
+  A new app registration. Attackers register their own apps to phish consent or to keep API access;
+  registrations by regular users are a policy smell (disable 'users can register applications').
+
+  False positives: Developers creating apps in a dev tenant. Production tenants should restrict this.
+severity: Low
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+relevantTechniques:
+  - T1098.001
+  - T1550.001
+query: |
+  AuditLogs
+  | where OperationName == "Add application" and Result == "success"
+  | extend AppName = tostring(TargetResources[0].displayName),
+           Actor = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),
+           ActorIP = tostring(InitiatedBy.user.ipAddress),
+           Props = tostring(TargetResources[0].modifiedProperties)
+  | extend HasRedirect = Props has "ReplyUrls" or Props has "AppAddress"
+  | project TimeGenerated, AppName, Actor, ActorIP, HasRedirect, CorrelationId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Actor
+  - entityType: CloudApplication
+    fieldMappings:
+      - identifier: Name
+        columnName: AppName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

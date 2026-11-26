@@ -1,0 +1,41 @@
+id: 3ae6eae8-37ae-5df2-ae69-8a884f5cf94e
+name: SharePoint / OneDrive - Mass file deletion by one user
+description: |
+  One user deletes 500+ files from SharePoint/OneDrive within an hour. Insider sabotage, cloud
+  ransomware or an attacker covering tracks.
+
+  False positives: Planned clean-ups and migrations.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: Office365
+    dataTypes:
+      - OfficeActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+relevantTechniques:
+  - T1485
+query: |
+  OfficeActivity
+  | where OfficeWorkload in ("SharePoint", "OneDrive")
+  | where Operation in ("FileDeleted", "FileDeletedFirstStageRecycleBin", "FileDeletedSecondStageRecycleBin", "FileRecycled")
+  | summarize Deleted = count(), Sites = make_set(Site_Url, 10), SampleFiles = make_set(SourceFileName, 10) by UserId, bin(TimeGenerated, 1h)
+  | where Deleted >= 500
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

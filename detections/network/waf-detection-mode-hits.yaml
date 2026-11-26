@@ -1,0 +1,43 @@
+id: 4f10d14d-c82a-5f08-a69b-6c3af302aded
+name: Web - WAF matched an attack but did not block it (detection mode)
+description: |
+  Application Gateway WAF rule matches with action 'Matched'/'Detected' rather than 'Blocked': the
+  request reached your application. Worth reviewing for every SQLi/RCE/LFI rule group.
+
+  False positives: WAF policies intentionally in detection mode during tuning.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: WAF
+    dataTypes:
+      - AzureDiagnostics
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1190
+query: |
+  AzureDiagnostics
+  | where Category == "ApplicationGatewayFirewallLog"
+  | extend ClientIP = tostring(column_ifexists("clientIp_s", "")), Action = tostring(column_ifexists("action_s", "")),
+           Msg = tostring(column_ifexists("Message", "")), Uri = tostring(column_ifexists("requestUri_s", ""))
+  | where Action in ("Matched", "Detected")
+  | where Msg has_any ("SQL", "Injection", "XSS", "Remote Command", "RCE", "LFI", "File Inclusion", "Java", "Log4j")
+  | summarize Hits = count(), Messages = make_set(Msg, 10), Uris = make_set(Uri, 10) by ClientIP, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ClientIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

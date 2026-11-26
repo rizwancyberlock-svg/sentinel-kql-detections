@@ -1,0 +1,44 @@
+id: 5684bee0-3dca-5e7d-885c-33aea8d6b98d
+name: Google Cloud - Storage bucket granted to allUsers / allAuthenticatedUsers
+description: |
+  Cloud Storage IAM changed to include allUsers or allAuthenticatedUsers - a public bucket.
+
+  False positives: Public website buckets. Enforce public access prevention elsewhere.
+severity: High
+requiredDataConnectors:
+  - connectorId: GCPAuditLogsDefinition
+    dataTypes:
+      - GCPAuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+relevantTechniques:
+  - T1530
+query: |
+  GCPAuditLogs
+  | where MethodName has "storage.setIamPermissions"
+  | where tostring(Request) has_any ("allUsers", "allAuthenticatedUsers")
+  | extend CallerIP = tostring(RequestMetadata.callerIp)
+  | project TimeGenerated, PrincipalEmail, CallerIP, ProjectId, GCPResourceName
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: PrincipalEmail
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

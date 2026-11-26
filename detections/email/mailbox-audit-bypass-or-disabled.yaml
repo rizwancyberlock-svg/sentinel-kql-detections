@@ -1,0 +1,41 @@
+id: 6b8888b3-4c85-5451-aace-69ce8fb3c27e
+name: Exchange Online - Mailbox auditing disabled or audit bypass set
+description: |
+  Set-Mailbox -AuditEnabled $false, Set-MailboxAuditBypassAssociation or changes to the admin audit
+  log configuration. Turning off the evidence trail before mailbox theft (used by APT29).
+
+  False positives: Practically none in production.
+severity: High
+requiredDataConnectors:
+  - connectorId: Office365
+    dataTypes:
+      - OfficeActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+relevantTechniques:
+  - T1562.008
+query: |
+  OfficeActivity
+  | where OfficeWorkload == "Exchange"
+  | where (Operation =~ "Set-Mailbox" and Parameters has "AuditEnabled" and Parameters has_any ("False", "$false"))
+      or Operation in~ ("Set-MailboxAuditBypassAssociation", "Set-AdminAuditLogConfig", "Set-OrganizationConfig") and Parameters has_any ("AuditDisabled", "AuditBypassEnabled", "UnifiedAuditLogIngestionEnabled", "AdminAuditLogEnabled")
+  | project TimeGenerated, UserId, Operation, OfficeObjectId, Parameters, ClientIP
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

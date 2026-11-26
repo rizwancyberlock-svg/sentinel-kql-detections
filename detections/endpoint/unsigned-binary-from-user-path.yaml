@@ -1,0 +1,53 @@
+id: 5a2856fc-06b3-56bc-9030-8300abe8b6f9
+name: Endpoint - Unsigned executable launched from a user-writable folder
+description: |
+  A process whose image is not signed (or signed by an untrusted certificate) runs from Downloads,
+  Temp, AppData, Public or ProgramData. Covers 'execution of unsigned binaries' while ignoring the
+  many unsigned tools that live in Program Files.
+
+  False positives: Portable tools and in-house utilities. Fleet-wide software (Devices > 3) is excluded to keep focus
+  on rare binaries.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+      - DeviceFileCertificateInfo
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - DefenseEvasion
+relevantTechniques:
+  - T1204.002
+  - T1036
+query: |
+  let suspiciousPaths = dynamic([@"\Downloads\", @"\AppData\Local\Temp\", @"\AppData\Roaming\", @"\Users\Public\", @"\ProgramData\", @"\Windows\Temp\"]);
+  DeviceProcessEvents
+  | where FolderPath has_any (suspiciousPaths)
+  | join kind=leftouter (DeviceFileCertificateInfo | summarize arg_max(TimeGenerated, IsSigned, IsTrusted, Signer) by SHA1) on SHA1
+  | where isempty(IsSigned) or IsSigned == false or IsTrusted == false
+  | summarize Executions = count(), Devices = dcount(DeviceName), FirstSeen = min(TimeGenerated), SampleCommand = any(ProcessCommandLine)
+      by FileName, FolderPath, SHA256, Signer, DeviceName, AccountName
+  | where Devices <= 3
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

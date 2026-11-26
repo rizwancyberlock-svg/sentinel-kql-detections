@@ -1,0 +1,50 @@
+id: bf7d8619-ba92-5682-b228-f9b54e28ef1a
+name: Windows - Member added to a privileged AD or local group
+description: |
+  Someone was added to Domain Admins, Enterprise Admins, Administrators or another highly privileged
+  group (events 4728, 4732, 4756). For these events TargetUserName holds the group name and MemberName
+  holds the added account.
+
+  False positives: Sanctioned changes by the identity team. Suppress changes made by your PAM service account only
+  after confirming it is the only path.
+severity: High
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1098.007
+query: |
+  let privilegedGroups = dynamic(["Domain Admins", "Enterprise Admins", "Schema Admins", "Administrators", "Account Operators", "Backup Operators", "Server Operators", "DnsAdmins", "Group Policy Creator Owners"]);
+  SecurityEvent
+  | where EventID in (4728, 4732, 4756)
+  | where TargetUserName in~ (privilegedGroups)
+  | project TimeGenerated, Computer, GroupName = TargetUserName, AddedMember = MemberName, MemberSid, Actor = SubjectUserName, ActorDomain = SubjectDomainName
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: Actor
+      - identifier: NTDomain
+        columnName: ActorDomain
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

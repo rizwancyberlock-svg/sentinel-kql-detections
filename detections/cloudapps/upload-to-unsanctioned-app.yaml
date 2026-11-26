@@ -1,0 +1,47 @@
+id: 986a8222-17d4-53d9-bec0-ad909ba54791
+name: Defender for Cloud Apps - File upload to a personal or unsanctioned cloud app
+description: |
+  File uploads to personal cloud storage and file-transfer apps seen through Defender for Cloud Apps
+  (Dropbox, Google Drive, Box, WeTransfer, Mega...). Covers 'use of personal cloud storage', 'file
+  uploads to unauthorised locations' and shadow IT data exposure.
+
+  False positives: Sanctioned corporate tenants of the same apps. Tag them as sanctioned in Defender for Cloud Apps and
+  filter on ApplicationId.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - CloudAppEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+relevantTechniques:
+  - T1567.002
+query: |
+  let personalStorage = dynamic(["Dropbox", "Google Drive", "Box", "WeTransfer", "Mega", "pCloud", "MediaFire", "iCloud", "OneDrive Personal", "Sync.com", "Tresorit"]);
+  CloudAppEvents
+  | where ActionType has_any ("Upload", "FileUploaded")
+  | where Application in~ (personalStorage)
+  | summarize Uploads = count(), Files = make_set(ObjectName, 20) by AccountDisplayName, AccountId, Application, IPAddress, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountDisplayName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,50 @@
+id: 6dfb9e04-7e0f-5b32-9a87-5ce5dd0a6db6
+name: Linux - Repeated sudo failures or sudo to an interactive root shell
+description: |
+  From syslog (authpriv): 3+ sudo authentication failures for a user in 15 minutes, or a successful
+  sudo that launches an interactive root shell (su, bash, sh -i). The 'privilege escalation via sudo'
+  use case.
+
+  False positives: Admins running 'sudo -i' as normal practice. Many orgs forbid it; if yours allows it, alert only on
+  failures.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: Syslog
+    dataTypes:
+      - Syslog
+queryFrequency: 15m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1548.003
+query: |
+  Syslog
+  | where ProcessName == "sudo"
+  | extend SudoUser = extract(@"^\s*(\S+)\s*:", 1, SyslogMessage),
+           Command = extract(@"COMMAND=(.*)$", 1, SyslogMessage),
+           Failed = SyslogMessage has_any ("authentication failure", "incorrect password attempt", "NOT in sudoers")
+  | extend RootShell = Command matches regex @"(^|/)(su|bash|sh|zsh)(\s+-i|\s*$|\s+-\s*$)"
+  | summarize Failures = countif(Failed), RootShells = countif(RootShell), Commands = make_set(Command, 10) by Computer, SudoUser, bin(TimeGenerated, 15m)
+  | where Failures >= 3 or RootShells > 0
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: Computer
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: SudoUser
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

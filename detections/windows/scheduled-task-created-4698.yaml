@@ -1,0 +1,49 @@
+id: 973377b7-02bc-5b9a-b1d3-ab55904d1a04
+name: Windows - Scheduled task created that runs a script host or user-writable binary
+description: |
+  Scheduled task registration (4698) whose action runs PowerShell, cmd, mshta, rundll32, regsvr32 or a
+  binary from Temp/AppData/Public. TaskName and TaskContent are read from EventData because they are
+  not promoted columns.
+
+  False positives: Software updaters (Google, Adobe) register tasks from Program Files - those are excluded by the path
+  filter.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - Execution
+relevantTechniques:
+  - T1053.005
+query: |
+  SecurityEvent
+  | where EventID == 4698
+  | extend TaskName = extract(@'<Data Name="TaskName">([^<]*)<', 1, EventData),
+           TaskContent = extract(@'<Data Name="TaskContent">([\s\S]*?)</Data>', 1, EventData)
+  | where TaskContent has_any ("powershell", "cmd.exe", "mshta", "rundll32", "regsvr32", "wscript", "cscript", @"\AppData\", @"\Temp\", @"\Users\Public\", "-enc")
+  | project TimeGenerated, Computer, Account = SubjectUserName, TaskName, TaskContent
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: Account
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

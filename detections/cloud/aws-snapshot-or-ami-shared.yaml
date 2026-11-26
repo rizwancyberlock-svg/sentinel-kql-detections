@@ -1,0 +1,46 @@
+id: ccf764dc-2715-58bc-9256-8f3805a953ff
+name: AWS - EBS/RDS snapshot or AMI shared externally
+description: |
+  ModifySnapshotAttribute / ModifyDBSnapshotAttribute / ModifyImageAttribute adding launch or restore
+  permission for another account or 'all'. The quietest way to copy a whole disk or database out of
+  AWS.
+
+  False positives: Cross-account backup inside your AWS Organization. Compare the target account ID with your org.
+severity: High
+requiredDataConnectors:
+  - connectorId: AWS
+    dataTypes:
+      - AWSCloudTrail
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+relevantTechniques:
+  - T1537
+query: |
+  AWSCloudTrail
+  | where EventName in ("ModifySnapshotAttribute", "ModifyDBSnapshotAttribute", "ModifyDBClusterSnapshotAttribute", "ModifyImageAttribute")
+  | where isempty(ErrorCode)
+  | where RequestParameters has_any ("add", "valuesToAdd", "createVolumePermission", "launchPermission", "restore")
+  | project TimeGenerated, EventName, UserIdentityArn, SourceIpAddress, RecipientAccountId, RequestParameters
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: UserIdentityArn
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

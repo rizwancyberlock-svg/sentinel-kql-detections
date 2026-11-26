@@ -1,0 +1,45 @@
+id: cd3106bb-022d-5749-ab4d-20f633ecc38b
+name: AWS - Burst of EC2 instance launches (possible cryptojacking)
+description: |
+  One identity launches 10+ instances or GPU instance types (p*, g*, inf*) within an hour, often
+  across unusual regions.
+
+  False positives: Auto Scaling (invoked by AWS service principals) and ML teams.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AWS
+    dataTypes:
+      - AWSCloudTrail
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+relevantTechniques:
+  - T1496
+query: |
+  AWSCloudTrail
+  | where EventName == "RunInstances" and isempty(ErrorCode)
+  | extend InstanceType = tostring(parse_json(RequestParameters).instanceType)
+  | summarize Launches = count(), Types = make_set(InstanceType, 10), Regions = make_set(AWSRegion, 10) by UserIdentityArn, SourceIpAddress, bin(TimeGenerated, 1h)
+  | where Launches >= 10 or Types has_any ("p3.", "p4", "p5", "g4", "g5", "g6", "inf")
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: UserIdentityArn
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

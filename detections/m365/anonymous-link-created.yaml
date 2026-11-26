@@ -1,0 +1,39 @@
+id: f730d2f0-342a-50ac-8ae2-db4abdb02b42
+name: SharePoint / OneDrive - Anonymous 'Anyone' link created
+description: |
+  An 'Anyone with the link' sharing link was created. Anyone who obtains the URL can download the
+  content without signing in - the M365 equivalent of a public bucket.
+
+  False positives: Marketing material shared publicly. Restrict Anyone links to specific sites.
+severity: Low
+requiredDataConnectors:
+  - connectorId: Office365
+    dataTypes:
+      - OfficeActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+relevantTechniques:
+  - T1567
+query: |
+  OfficeActivity
+  | where Operation in ("AnonymousLinkCreated", "AnonymousLinkUpdated")
+  | summarize Links = count(), Files = make_set(SourceFileName, 20), Sites = make_set(Site_Url, 5) by UserId, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

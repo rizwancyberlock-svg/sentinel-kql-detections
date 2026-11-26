@@ -1,0 +1,43 @@
+id: 82b7b5da-af1b-5c4f-bbae-971ce1bb3da1
+name: Entra ID - Account used from 3+ different devices within an hour
+description: |
+  One account signs in successfully from three or more distinct registered devices within an hour.
+  Indicates shared credentials, or a stolen session being replayed alongside the real user.
+
+  False positives: Users with laptop + phone + tablet. Raise the threshold or limit to non-mobile OSes if noisy.
+severity: Low
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1078
+query: |
+  SigninLogs
+  | where ResultType == "0"
+  | extend DeviceId = tostring(DeviceDetail.deviceId), DeviceOS = tostring(DeviceDetail.operatingSystem)
+  | where isnotempty(DeviceId)
+  | summarize Devices = dcount(DeviceId), DeviceList = make_set(DeviceId, 10), OSes = make_set(DeviceOS, 5), IPs = make_set(IPAddress, 10)
+      by UserPrincipalName, bin(TimeGenerated, 1h)
+  | where Devices >= 3
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

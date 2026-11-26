@@ -1,0 +1,51 @@
+id: 4496073e-bd6f-5bff-9b96-9c22fe3b9150
+name: Teams - External user opens a chat posing as IT or security
+description: |
+  A one-on-one chat created by an external tenant user whose display name contains help desk / IT
+  support / security / Microsoft. This is exactly how Teams-based phishing (e.g. Midnight Blizzard,
+  ransomware 'help desk' callbacks) starts.
+
+  False positives: Genuine vendor support you work with over Teams federation. Restrict external access to allow-listed
+  domains.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - CloudAppEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1566.003
+  - T1656
+query: |
+  CloudAppEvents
+  | where Application has "Teams"
+  | where ActionType in ("ChatCreated", "MessageSent", "MessageCreatedHasLink")
+  | extend Raw = RawEventData
+  | extend ParticipantInfo = tostring(Raw.ParticipantInfo), SenderName = tostring(Raw.UserId)
+  | where IsExternalUser == true or ParticipantInfo has "HasForeignTenantUsers\":true"
+  | where AccountDisplayName has_any ("help desk", "helpdesk", "it support", "service desk", "security", "microsoft", "admin", "technical support")
+  | project TimeGenerated, ActionType, AccountDisplayName, AccountId, IPAddress, ParticipantInfo
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountDisplayName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

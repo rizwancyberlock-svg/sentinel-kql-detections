@@ -1,0 +1,43 @@
+id: ac4a4967-f3a7-577e-be2c-c81e981737f0
+name: Web - Application Gateway WAF blocking a burst of attacks from one client
+description: |
+  25+ WAF matches (SQL injection, XSS, LFI, RCE rule groups) from one client IP within 10 minutes on
+  Azure Application Gateway. Covers 'web application exploitation' and 'known exploit payloads'.
+
+  False positives: Authorised scanners and penetration tests.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: WAF
+    dataTypes:
+      - AzureDiagnostics
+queryFrequency: 10m
+queryPeriod: 10m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1190
+query: |
+  AzureDiagnostics
+  | where Category == "ApplicationGatewayFirewallLog"
+  | extend ClientIP = tostring(column_ifexists("clientIp_s", "")), RuleId = tostring(column_ifexists("ruleId_s", "")),
+           Action = tostring(column_ifexists("action_s", "")), Uri = tostring(column_ifexists("requestUri_s", "")),
+           Msg = tostring(column_ifexists("Message", "")), Host = tostring(column_ifexists("hostname_s", ""))
+  | summarize Matches = count(), Rules = make_set(RuleId, 20), Messages = make_set(Msg, 10), Uris = make_set(Uri, 10), Actions = make_set(Action, 5) by ClientIP, Host, bin(TimeGenerated, 10m)
+  | where Matches >= 25
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ClientIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,42 @@
+id: 29a6e8b1-923a-5a5f-9e35-f10314e2d862
+name: Defender for Endpoint - High severity alert still open after one hour
+description: |
+  High severity Defender for Endpoint alerts that remain unresolved an hour after creation. Ensures
+  nothing critical sits unnoticed in the Defender portal when the SOC works from Sentinel.
+
+  False positives: None - either work the alert or resolve it.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftDefenderAdvancedThreatProtection
+    dataTypes:
+      - SecurityAlert
+queryFrequency: 1h
+queryPeriod: 3h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+relevantTechniques:
+  - T1204
+query: |
+  SecurityAlert
+  | where ProductName == "Microsoft Defender Advanced Threat Protection" or ProviderName == "MDATP"
+  | where AlertSeverity == "High"
+  | summarize arg_max(TimeGenerated, *) by SystemAlertId
+  | where Status !in ("Resolved", "Dismissed") and TimeGenerated < ago(1h)
+  | project TimeGenerated, AlertName, CompromisedEntity, Tactics, Description, SystemAlertId
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: CompromisedEntity
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,43 @@
+id: 4221f7af-c677-5eac-baa2-25d0cf09b62b
+name: Network - Inbound RDP, SMB or WinRM allowed from the internet
+description: |
+  Firewall allows inbound sessions from public IPs to RDP, SMB, WinRM, VNC or Telnet on internal
+  hosts. Covers 'remote desktop exposure via misconfigured' perimeter rules - the top ransomware entry
+  vector.
+
+  False positives: Should be none. Put admin access behind VPN / bastion / just-in-time access.
+severity: High
+requiredDataConnectors:
+  - connectorId: CEF
+    dataTypes:
+      - CommonSecurityLog
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1133
+  - T1021
+query: |
+  CommonSecurityLog
+  | where DestinationPort in (3389, 445, 139, 5985, 5986, 5900, 23)
+  | where not(ipv4_is_private(SourceIP)) and ipv4_is_private(DestinationIP)
+  | where DeviceAction !in~ ("deny", "drop", "block", "blocked", "denied")
+  | summarize Sessions = count(), Sources = dcount(SourceIP), SampleSources = make_set(SourceIP, 10) by DestinationIP, DestinationPort, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: DestinationIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,46 @@
+id: 6a32cd62-02d2-52f6-bd21-80645abe671c
+name: SharePoint / OneDrive - Files shared with personal email domains
+description: |
+  Sharing invitations to free-mail domains (gmail, outlook.com, yahoo, proton...). Covers 'file
+  sharing with non-business domains' - one of the most common insider exfiltration paths.
+
+  False positives: Contractors using personal addresses. Prefer guest accounts or restrict sharing domains in
+  SharePoint admin.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: Office365
+    dataTypes:
+      - OfficeActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+relevantTechniques:
+  - T1567
+  - T1537
+query: |
+  let personalDomains = dynamic(["gmail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com", "icloud.com", "proton.me", "protonmail.com", "aol.com", "gmx.com", "yandex.com", "mail.com", "zoho.com"]);
+  OfficeActivity
+  | where OfficeWorkload in ("SharePoint", "OneDrive")
+  | where Operation in ("SharingInvitationCreated", "AddedToSecureLink", "SecureLinkUsed", "SharingSet")
+  | extend TargetUser = tolower(tostring(column_ifexists("TargetUserOrGroupName", "")))
+  | extend TargetDomain = tostring(split(TargetUser, "@")[1])
+  | where TargetDomain in (personalDomains)
+  | summarize Shares = count(), Files = make_set(SourceFileName, 20), Recipients = make_set(TargetUser, 10) by UserId, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

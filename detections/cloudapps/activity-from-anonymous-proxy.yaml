@@ -1,0 +1,46 @@
+id: a604ce48-0c21-55b8-9cbd-7c53718b8b10
+name: Defender for Cloud Apps - Admin or sensitive activity from an anonymous proxy
+description: |
+  Cloud app activity flagged by Defender for Cloud Apps as coming from an anonymous proxy or Tor,
+  limited to admin operations or file downloads. Covers Tor / anonymizer access to SaaS.
+
+  False positives: Users on privacy relays (iCloud Private Relay is not flagged as anonymous proxy by default).
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - CloudAppEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - DefenseEvasion
+relevantTechniques:
+  - T1090.003
+  - T1078.004
+query: |
+  CloudAppEvents
+  | where IsAnonymousProxy == true
+  | where IsAdminOperation == true or ActionType has_any ("FileDownloaded", "Download", "Export")
+  | summarize Actions = make_set(ActionType, 10), Apps = make_set(Application, 5), Count = count() by AccountDisplayName, AccountId, IPAddress, CountryCode, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountDisplayName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

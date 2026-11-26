@@ -1,0 +1,49 @@
+id: 9e2cb36e-5010-5749-9130-b90d4d8cfb16
+name: Endpoint - Linux reverse shell command line
+description: |
+  Reverse shell one-liners on Linux endpoints/servers (bash /dev/tcp, nc -e, socat exec,
+  python/perl/php socket shells, mkfifo pipes) from Defender for Endpoint on Linux.
+
+  False positives: Red team exercises only.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - CommandAndControl
+relevantTechniques:
+  - T1059.004
+  - T1071
+query: |
+  DeviceProcessEvents
+  | where ProcessCommandLine matches regex @"(bash\s+-i\s+>&?\s*/dev/tcp/|/dev/tcp/\d+\.\d+\.\d+\.\d+/\d+|\bnc(at)?\b.*\s-e\s+/bin/(ba)?sh|socat\s.*exec:|python[0-9.]*\s+-c\s.*socket.*(subprocess|pty\.spawn)|perl\s+-e\s.*socket|php\s+-r\s.*fsockopen|mkfifo\s.*\bnc\b)"
+  | project TimeGenerated, DeviceName, AccountName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+  - entityType: Process
+    fieldMappings:
+      - identifier: CommandLine
+        columnName: ProcessCommandLine
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

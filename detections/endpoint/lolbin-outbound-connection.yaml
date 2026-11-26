@@ -1,0 +1,52 @@
+id: 843091c1-9b6e-5aae-8e20-8ee66b478541
+name: Endpoint - LOLBin making an outbound internet connection
+description: |
+  mshta, rundll32, regsvr32, certutil, bitsadmin, msbuild or installutil connecting to a public IP.
+  These binaries rarely need the internet, and attackers use them to fetch payloads while looking like
+  Windows.
+
+  False positives: certutil fetching CRLs from Microsoft or your PKI. Exclude known CRL/OCSP domains.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceNetworkEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+  - DefenseEvasion
+relevantTechniques:
+  - T1218
+  - T1105
+query: |
+  DeviceNetworkEvents
+  | where InitiatingProcessFileName in~ ("mshta.exe", "rundll32.exe", "regsvr32.exe", "certutil.exe", "bitsadmin.exe", "msbuild.exe", "installutil.exe", "cmstp.exe")
+  | where RemoteIPType == "Public"
+  | where ActionType in ("ConnectionSuccess", "ConnectionAttempt")
+  | project TimeGenerated, DeviceName, InitiatingProcessAccountName, InitiatingProcessFileName, InitiatingProcessCommandLine, RemoteIP, RemotePort, RemoteUrl
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: RemoteIP
+  - entityType: URL
+    fieldMappings:
+      - identifier: Url
+        columnName: RemoteUrl
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

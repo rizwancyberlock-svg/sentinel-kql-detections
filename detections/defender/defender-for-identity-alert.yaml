@@ -1,0 +1,44 @@
+id: b10067bc-0e8e-5cc7-acd6-fddf7d5cde20
+name: Defender for Identity - Domain compromise technique detected
+description: |
+  Defender for Identity alerts for the techniques that mean domain compromise: DCSync, Golden/forged
+  tickets, Kerberoasting, pass-the-hash/ticket, DCShadow, remote code execution on a DC, suspicious
+  NTLM relay. Covers 'destructive malware in hybrid AD' precursors.
+
+  False positives: Authorized penetration tests. These should page someone.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureAdvancedThreatProtection
+    dataTypes:
+      - SecurityAlert
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+  - LateralMovement
+relevantTechniques:
+  - T1003.006
+  - T1558
+  - T1550
+query: |
+  SecurityAlert
+  | where ProductName in ("Azure Advanced Threat Protection", "Microsoft Defender for Identity")
+  | where AlertName has_any ("DCSync", "replication", "Golden Ticket", "forged", "Kerberoast", "pass-the-hash", "pass-the-ticket", "DCShadow", "remote code execution", "NTLM relay", "honeytoken", "skeleton key", "encryption downgrade")
+  | project TimeGenerated, AlertName, AlertSeverity, CompromisedEntity, Tactics, Description, Entities, SystemAlertId
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: CompromisedEntity
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

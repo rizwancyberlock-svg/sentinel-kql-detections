@@ -1,0 +1,47 @@
+id: 2dbddedb-2521-53f5-a3f4-eaf383a22647
+name: Entra ID - Sign-in from an anonymizing service (Tor, anonymous VPN)
+description: |
+  Entra ID Protection flagged a sign-in from an anonymized IP address (Tor exit node or anonymizing
+  VPN). Covers the 'traffic from Tor exit nodes' use case for identities without needing your own Tor
+  feed.
+
+  False positives: Privacy-conscious users and security researchers. Block anonymizers with Conditional Access if
+  policy allows.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectoryIdentityProtection
+    dataTypes:
+      - AADUserRiskEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - CommandAndControl
+relevantTechniques:
+  - T1078.004
+  - T1090.003
+query: |
+  AADUserRiskEvents
+  | where RiskEventType == "anonymizedIPAddress"
+  | project TimeGenerated, UserPrincipalName, IpAddress, RiskLevel, RiskState, DetectionTimingType, Location
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

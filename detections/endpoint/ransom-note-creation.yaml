@@ -1,0 +1,45 @@
+id: 6815a2ad-dbf0-5836-84e0-c7ed2880a584
+name: Endpoint - Ransom note files written across many folders
+description: |
+  The same note-like file name (README, DECRYPT, RECOVER, HOW_TO, RESTORE...) written into 20+ folders
+  within 10 minutes. Ransomware drops its note in every directory it encrypts.
+
+  False positives: Installers writing README files - but not into 20+ different folders in 10 minutes.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceFileEvents
+queryFrequency: 15m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+relevantTechniques:
+  - T1486
+query: |
+  DeviceFileEvents
+  | where ActionType == "FileCreated"
+  | where FileName matches regex @"(?i)(readme|decrypt|recover|restore|how[_\- ]?to|help[_\- ]?decrypt|!!!|your[_\- ]?files).*\.(txt|html?|hta|rtf)$"
+  | summarize Folders = dcount(FolderPath), SampleFolders = make_set(FolderPath, 5) by DeviceName, FileName, InitiatingProcessFileName, InitiatingProcessAccountName, bin(TimeGenerated, 10m)
+  | where Folders >= 20
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

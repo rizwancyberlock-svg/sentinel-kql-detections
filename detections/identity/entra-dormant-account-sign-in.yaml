@@ -1,0 +1,55 @@
+id: ab687b0d-dad1-503e-8b0b-c93cd33b8f9a
+name: Entra ID - Sign-in by a dormant account (no activity for 30+ days)
+description: |
+  A successful interactive sign-in by an account that had no successful sign-in in the previous 30
+  days. Dormant accounts are a favourite persistence target because nobody notices them being used.
+
+  False positives: Staff returning from long leave and new joiners. Combine with HR data (IdentityInfo) to suppress
+  joiners.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 1d
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - Persistence
+relevantTechniques:
+  - T1078.004
+query: |
+  // queryPeriod is limited to 14 days in Sentinel; use a summary/watchlist of last-sign-in dates for longer lookbacks
+  let recent = 1d;
+  let active =
+      SigninLogs
+      | where TimeGenerated between (ago(14d) .. ago(recent))
+      | where ResultType == "0"
+      | distinct UserPrincipalName;
+  SigninLogs
+  | where TimeGenerated > ago(recent)
+  | where ResultType == "0" and IsInteractive == true
+  | where UserPrincipalName !in (active)
+  | summarize FirstSeen = min(TimeGenerated), IPs = make_set(IPAddress, 10), Apps = make_set(AppDisplayName, 10) by UserPrincipalName
+  | extend FirstIP = tostring(IPs[0])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: FirstIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

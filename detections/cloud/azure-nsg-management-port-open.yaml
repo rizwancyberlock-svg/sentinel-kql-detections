@@ -1,0 +1,56 @@
+id: ce2f1e49-f8fc-5359-a15d-0662921a02a6
+name: Azure - NSG rule allows SSH/RDP/WinRM from any source
+description: |
+  A Network Security Group rule allowing inbound 22, 3389, 5985/5986 or * from 'Any', 'Internet' or
+  0.0.0.0/0. Covers 'configuration changes in cloud security groups' with the change that actually
+  matters.
+
+  False positives: Temporary troubleshooting. Use Azure Bastion or just-in-time VM access instead.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+  - InitialAccess
+relevantTechniques:
+  - T1562.007
+  - T1133
+query: |
+  AzureActivity
+  | where OperationNameValue =~ "MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/SECURITYRULES/WRITE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded", "Start", "Started")
+  | extend Rule = parse_json(tostring(parse_json(tostring(Properties_d)).requestbody)).properties
+  | extend Direction = tostring(Rule.direction), Access = tostring(Rule.access), Source = tostring(Rule.sourceAddressPrefix),
+           Ports = strcat(tostring(Rule.destinationPortRange), " ", tostring(Rule.destinationPortRanges))
+  | where Direction == "Inbound" and Access == "Allow" and Source in ("*", "Internet", "0.0.0.0/0", "Any")
+  | where Ports has_any ("22", "3389", "5985", "5986", "*")
+  | project TimeGenerated, Caller, CallerIpAddress, Source, Ports, _ResourceId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: _ResourceId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,52 @@
+id: 1f363e14-3954-59a0-b97d-d675ef371ea6
+name: Azure - Access keys or connection strings listed across several services
+description: |
+  One caller lists or regenerates access keys / connection strings for 3+ different resources within
+  an hour (Storage, Event Hubs, Service Bus, Redis, Cosmos DB, Cognitive Services / Azure OpenAI,
+  Search, IoT Hub, Batch, SignalR, API Management, Maps, Relay). Keys bypass Entra ID and Conditional
+  Access completely, so harvesting them is how attackers keep data access after losing the account.
+  Covers the whole 'suspicious Azure <service> operations' family in one precise rule.
+
+  False positives: Deployment pipelines reading keys to configure apps. Move them to managed identities and the rule
+  gets quiet.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1552
+  - T1528
+query: |
+  AzureActivity
+  | where OperationNameValue has_any ("/LISTKEYS/ACTION", "/REGENERATEKEY/ACTION", "/LISTCONNECTIONSTRINGS/ACTION", "/LISTSECRETS/ACTION", "/LISTACCOUNTSAS/ACTION", "/LISTSERVICESAS/ACTION", "/LISTADMINKEYS/ACTION", "/LISTQUERYKEYS/ACTION")
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | extend Service = tostring(split(OperationNameValue, "/")[0]), Regenerated = OperationNameValue has "REGENERATE"
+  | summarize Resources = dcount(_ResourceId), ResourceList = make_set(_ResourceId, 20), Services = make_set(Service, 10), AnyRegenerate = max(toint(Regenerated))
+      by Caller, CallerIpAddress, bin(TimeGenerated, 1h)
+  | where Resources >= 3 or AnyRegenerate == 1
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

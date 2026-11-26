@@ -1,0 +1,56 @@
+id: 4a3c9919-5db3-535d-9331-064539a479b6
+name: Defender for Office 365 - Inbound email with a high-risk attachment type
+description: |
+  Delivered inbound mail carrying file types that legitimate senders almost never use but initial-
+  access brokers love: ISO/IMG/VHD containers, LNK, HTA, JS/VBS, OneNote, HTML smuggling files, CHM
+  and password-protected archives. Covers 'unusual email attachments' even when the file is not yet
+  known-bad.
+
+  False positives: Some vendors send HTML invoices or SVG signatures. Tune per sender domain.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - EmailEvents
+      - EmailAttachmentInfo
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1566.001
+  - T1027.006
+query: |
+  let riskyTypes = dynamic(["iso", "img", "vhd", "vhdx", "lnk", "hta", "js", "jse", "vbs", "vbe", "wsf", "one", "onepkg", "chm", "html", "htm", "svg", "xll", "msi", "scr", "cpl"]);
+  EmailAttachmentInfo
+  | extend Ext = tolower(tostring(split(FileName, ".")[-1]))
+  | where Ext in (riskyTypes) or FileType in~ (riskyTypes)
+  | join kind=inner (
+      EmailEvents
+      | where EmailDirection == "Inbound" and DeliveryAction == "Delivered"
+      | project NetworkMessageId, RecipientEmailAddress, Subject, SenderIPv4, AuthenticationDetails
+    ) on NetworkMessageId, RecipientEmailAddress
+  | project TimeGenerated, SenderFromAddress, RecipientEmailAddress, Subject, FileName, Ext, SHA256, SenderIPv4, AuthenticationDetails
+entityMappings:
+  - entityType: Mailbox
+    fieldMappings:
+      - identifier: MailboxPrimaryAddress
+        columnName: RecipientEmailAddress
+  - entityType: FileHash
+    fieldMappings:
+      - identifier: Algorithm
+        columnName: SHA256
+      - identifier: Value
+        columnName: SHA256
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

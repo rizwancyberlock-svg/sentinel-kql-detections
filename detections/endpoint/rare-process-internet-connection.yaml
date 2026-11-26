@@ -1,0 +1,51 @@
+id: 191669be-96a9-58dc-8e3b-9d80a72f5ab5
+name: Endpoint - Rare process making an outbound internet connection
+description: |
+  A process (by SHA256) that connects to the internet from only one device in the last 7 days. Covers
+  'abnormal endpoint communication': new implants are rare by definition, while legitimate software
+  talks to the internet from many machines.
+
+  False positives: Freshly updated apps on the first device to update. These disappear the next day as prevalence
+  grows.
+severity: Low
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceNetworkEvents
+queryFrequency: 1d
+queryPeriod: 7d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+relevantTechniques:
+  - T1071
+query: |
+  let prevalence =
+      DeviceNetworkEvents
+      | where TimeGenerated > ago(7d) and RemoteIPType == "Public" and isnotempty(InitiatingProcessSHA256)
+      | summarize Devices = dcount(DeviceId), FirstSeen = min(TimeGenerated) by InitiatingProcessSHA256;
+  DeviceNetworkEvents
+  | where TimeGenerated > ago(1d) and RemoteIPType == "Public"
+  | join kind=inner (prevalence | where Devices == 1 and FirstSeen > ago(1d)) on InitiatingProcessSHA256
+  | summarize Connections = count(), RemoteUrls = make_set(RemoteUrl, 10), RemoteIPs = make_set(RemoteIP, 10)
+      by DeviceName, InitiatingProcessFileName, InitiatingProcessFolderPath, InitiatingProcessSHA256, InitiatingProcessAccountName
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

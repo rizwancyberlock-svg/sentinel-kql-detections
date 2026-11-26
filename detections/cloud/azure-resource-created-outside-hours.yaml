@@ -1,0 +1,48 @@
+id: 75506675-10d0-5c3b-8b2a-494414ffa4ca
+name: Azure - Compute resources created outside business hours by a user
+description: |
+  A human caller (not a service principal) creates VMs or container instances between 20:00 and 06:00
+  UTC or at the weekend. Covers 'cloud instance launch outside hours'.
+
+  False positives: On-call engineers. Shift the hours to your time zone.
+severity: Low
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+  - Persistence
+relevantTechniques:
+  - T1578.002
+  - T1496
+query: |
+  AzureActivity
+  | where OperationNameValue in~ ("MICROSOFT.COMPUTE/VIRTUALMACHINES/WRITE", "MICROSOFT.CONTAINERINSTANCE/CONTAINERGROUPS/WRITE", "MICROSOFT.COMPUTE/VIRTUALMACHINESCALESETS/WRITE")
+  | where ActivityStatusValue in~ ("Success", "Succeeded", "Start", "Started")
+  | where Caller has "@"
+  | where hourofday(TimeGenerated) >= 20 or hourofday(TimeGenerated) < 6 or dayofweek(TimeGenerated) in (0d, 6d)
+  | summarize Resources = make_set(_ResourceId, 10) by Caller, CallerIpAddress, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

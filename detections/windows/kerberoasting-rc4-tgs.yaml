@@ -1,0 +1,51 @@
+id: 84b2871d-bac8-568a-a1c3-413891be44d7
+name: Windows - Possible Kerberoasting (many RC4 service tickets for one account)
+description: |
+  One account requests RC4-encrypted (0x17) service tickets for 5+ different service accounts in an
+  hour (4769). Modern environments use AES; bulk RC4 requests are the fingerprint of Rubeus /
+  GetUserSPNs.
+
+  False positives: Legacy applications that only support RC4. Find them once, fix their encryption types, and the rule
+  becomes very quiet.
+severity: High
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1558.003
+query: |
+  SecurityEvent
+  | where EventID == 4769
+  // TicketEncryptionType is not a promoted column; read it from the raw EventData XML
+  | extend TicketEncryptionType = extract(@'<Data Name="TicketEncryptionType">([^<]+)<', 1, EventData)
+  | where TicketEncryptionType == "0x17"
+  | where Status == "0x0"
+  | where ServiceName !endswith "$" and ServiceName !~ "krbtgt"
+  | summarize
+      ServicesRequested = dcount(ServiceName),
+      Services = make_set(ServiceName, 50),
+      SourceIPs = make_set(IpAddress, 10)
+      by TargetUserName, bin(TimeGenerated, 1h)
+  | where ServicesRequested >= 5
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: TargetUserName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

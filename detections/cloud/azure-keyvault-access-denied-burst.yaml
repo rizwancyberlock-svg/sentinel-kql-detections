@@ -1,0 +1,49 @@
+id: 8b0e537b-8eb2-5b9e-937f-2f47cfba5944
+name: Azure - Burst of denied Key Vault requests
+description: |
+  10+ forbidden/unauthorized Key Vault data-plane requests from one caller in an hour. Covers 'failed
+  Key Vault access attempts' - typically someone probing which secrets their stolen identity can read.
+
+  False positives: Misconfigured apps after a permissions change. Usually one app, one vault, steady rate.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureKeyVault
+    dataTypes:
+      - AzureDiagnostics
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Discovery
+  - CredentialAccess
+relevantTechniques:
+  - T1555.006
+  - T1526
+query: |
+  AzureDiagnostics
+  | where ResourceProvider == "MICROSOFT.KEYVAULT"
+  | extend Status = tostring(column_ifexists("httpStatusCode_d", real(0))), Sig = tostring(column_ifexists("ResultSignature", ""))
+  | where Sig in ("Forbidden", "Unauthorized") or Status in ("401", "403")
+  | extend Caller = coalesce(tostring(column_ifexists("identity_claim_upn_s", "")), tostring(column_ifexists("identity_claim_appid_g", ""))), CallerIP = tostring(column_ifexists("CallerIPAddress", ""))
+  | summarize Denied = count(), Operations = make_set(OperationName, 10), Vaults = make_set(Resource, 5) by Caller, CallerIP, bin(TimeGenerated, 1h)
+  | where Denied >= 10
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

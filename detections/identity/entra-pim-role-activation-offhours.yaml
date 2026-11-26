@@ -1,0 +1,43 @@
+id: add2a746-1065-5bd1-a625-fd001128bdc4
+name: Entra ID - Privileged role activated outside business hours
+description: |
+  A PIM role activation outside 07:00-20:00 (UTC by default). Attackers with stolen admin credentials
+  often work while the owner is asleep.
+
+  False positives: On-call admins. Adjust hours to your time zone (hourofday works in UTC).
+severity: Low
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1078.004
+query: |
+  let startHour = 7;
+  let endHour = 20;
+  AuditLogs
+  | where OperationName has "Add member to role completed (PIM activation)"
+  | where hourofday(TimeGenerated) < startHour or hourofday(TimeGenerated) >= endHour
+  | extend Actor = tostring(InitiatedBy.user.userPrincipalName), RoleName = tostring(TargetResources[0].displayName)
+  | project TimeGenerated, Actor, RoleName, OperationName, CorrelationId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Actor
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,47 @@
+id: 723e6051-9a80-5463-a8b9-5a32e8c43aff
+name: Entra ID - User confirmed at high risk by ID Protection
+description: |
+  Any ID Protection risk detection rated high (leaked credentials, password spray, unfamiliar
+  features, malicious IP...). Forwards Microsoft's identity ML into the SOC queue with full context.
+
+  False positives: Leaked-credential detections for passwords already changed. Check RiskState before acting.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectoryIdentityProtection
+    dataTypes:
+      - AADUserRiskEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - CredentialAccess
+relevantTechniques:
+  - T1078.004
+query: |
+  AADUserRiskEvents
+  | where RiskLevel == "high"
+  | where RiskState !in ("dismissed", "remediated")
+  | summarize RiskEvents = make_set(RiskEventType, 10), IPs = make_set(IpAddress, 10), FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated)
+      by UserPrincipalName
+  | extend FirstIP = tostring(IPs[0])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: FirstIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

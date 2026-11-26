@@ -1,0 +1,47 @@
+id: f51cde6c-4c67-5e5b-96b7-74da032b694b
+name: Endpoint - Repeated crashes of the same application (possible exploitation)
+description: |
+  Ten or more Application Error (event 1000) crashes of the same executable on one host within an
+  hour. Exploit attempts and fuzzing against exposed services commonly crash them repeatedly - the
+  'multiple application crashes' use case.
+
+  False positives: Buggy software after an update. Exposed services (IIS, Exchange, VPN clients, browsers) crashing
+  repeatedly deserve a look.
+severity: Low
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - Event
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - Execution
+relevantTechniques:
+  - T1203
+  - T1190
+query: |
+  Event
+  | where EventLog == "Application" and Source == "Application Error" and EventID == 1000
+  | extend FaultingApp = extract(@'<Data>([^<]+\.exe)</Data>', 1, EventData),
+           FaultingModule = extract(@'<Data>([^<]+\.dll)</Data>', 1, EventData)
+  | where isnotempty(FaultingApp)
+  | summarize Crashes = count(), Modules = make_set(FaultingModule, 5) by Computer, FaultingApp, bin(TimeGenerated, 1h)
+  | where Crashes >= 10
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

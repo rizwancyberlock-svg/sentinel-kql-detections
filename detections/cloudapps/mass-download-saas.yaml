@@ -1,0 +1,48 @@
+id: 44681bea-3581-5c63-874c-69651897e5e0
+name: Defender for Cloud Apps - Mass download from a cloud app
+description: |
+  One account downloads 200+ files/objects from any connected cloud app (SharePoint, Box, Salesforce,
+  Google Workspace...) within an hour. Covers 'mass data download from cloud storage' across SaaS.
+
+  False positives: Sync clients on new devices and reporting exports.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - CloudAppEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+  - Exfiltration
+relevantTechniques:
+  - T1530
+  - T1567
+query: |
+  CloudAppEvents
+  | where ActionType has_any ("FileDownloaded", "Download", "FileSyncDownloadedFull", "Export")
+  | summarize Downloads = count(), Objects = dcount(ObjectName), Apps = make_set(Application, 5), IPs = make_set(IPAddress, 5)
+      by AccountDisplayName, AccountId, bin(TimeGenerated, 1h)
+  | where Downloads >= 200
+  | extend FirstIP = tostring(IPs[0])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountDisplayName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: FirstIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

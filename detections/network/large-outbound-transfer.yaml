@@ -1,0 +1,51 @@
+id: c9f758af-dd8c-5640-85e8-cbe684214ea8
+name: Network - Large outbound transfer to one external IP (firewall CEF)
+description: |
+  More than 1 GB sent from one internal host to one public IP within an hour, from firewall CEF logs.
+  A simple, vendor-neutral exfiltration signal.
+
+  False positives: Backups to cloud, video conferencing, software uploads. Exclude your SaaS and backup provider ranges
+  with a watchlist. Check how your firewall logs sessions first: if it logs both session start and end
+  with cumulative bytes (some vendors do), filter to end-of-session records or the byte count is
+  doubled.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: CEF
+    dataTypes:
+      - CommonSecurityLog
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+relevantTechniques:
+  - T1048
+  - T1041
+query: |
+  CommonSecurityLog
+  | where isnotempty(DestinationIP) and not(ipv4_is_private(DestinationIP))
+  | where ipv4_is_private(SourceIP)
+  | summarize
+      BytesSent = sum(SentBytes),
+      Sessions = count(),
+      Ports = make_set(DestinationPort, 10),
+      Vendors = make_set(DeviceVendor, 5)
+      by SourceIP, DestinationIP, bin(TimeGenerated, 1h)
+  | where BytesSent > 1073741824
+  | extend SentGB = round(BytesSent / 1073741824.0, 2)
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,48 @@
+id: bd50fec5-184f-5a07-b09c-094cf5a638cd
+name: AWS - Admin policy attached, access key created for another user, or role trust changed
+description: |
+  Classic AWS privilege-escalation and persistence moves: attaching AdministratorAccess/IAMFullAccess,
+  creating an access key or login profile for a different user, or changing a role's trust policy.
+
+  False positives: IaC pipelines managing IAM. Exclude their role ARNs.
+severity: High
+requiredDataConnectors:
+  - connectorId: AWS
+    dataTypes:
+      - AWSCloudTrail
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - PrivilegeEscalation
+  - Persistence
+relevantTechniques:
+  - T1098.001
+  - T1098.003
+query: |
+  AWSCloudTrail
+  | where isempty(ErrorCode)
+  | where (EventName in ("AttachUserPolicy", "AttachRolePolicy", "AttachGroupPolicy", "PutUserPolicy", "PutRolePolicy") and RequestParameters has_any ("AdministratorAccess", "IAMFullAccess", "\"Action\":\"*\"", "iam:*"))
+      or (EventName in ("CreateAccessKey", "CreateLoginProfile", "UpdateLoginProfile") and tostring(parse_json(RequestParameters).userName) != UserIdentityUserName)
+      or EventName == "UpdateAssumeRolePolicy"
+  | project TimeGenerated, EventName, UserIdentityArn, SourceIpAddress, RecipientAccountId, RequestParameters
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: UserIdentityArn
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

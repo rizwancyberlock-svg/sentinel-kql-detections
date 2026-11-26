@@ -1,0 +1,57 @@
+id: bf46d6a1-d376-5447-9a3e-caa2aff60828
+name: Endpoint - Rare executable seen on one device only (fleet prevalence)
+description: |
+  An executable (by SHA256) that ran on exactly one device in the last 7 days and is not signed by a
+  trusted publisher. Prevalence is one of the strongest generic malware signals: legitimate software
+  is almost never unique to one machine.
+
+  False positives: Developer workstations compile new binaries all day. Exclude developer device groups.
+severity: Low
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+      - DeviceFileCertificateInfo
+queryFrequency: 1d
+queryPeriod: 7d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+relevantTechniques:
+  - T1204.002
+query: |
+  let prevalence =
+      DeviceProcessEvents
+      | where TimeGenerated > ago(7d) and isnotempty(SHA256)
+      | summarize Devices = dcount(DeviceId), FirstSeen = min(TimeGenerated) by SHA256;
+  DeviceProcessEvents
+  | where TimeGenerated > ago(1d) and isnotempty(SHA256)
+  | join kind=inner (prevalence | where Devices == 1 and FirstSeen > ago(1d)) on SHA256
+  | join kind=leftouter (DeviceFileCertificateInfo | summarize arg_max(TimeGenerated, IsTrusted, Signer) by SHA1) on SHA1
+  | where isempty(IsTrusted) or IsTrusted == false
+  | summarize arg_min(TimeGenerated, *) by SHA256
+  | project TimeGenerated, DeviceName, AccountName, FileName, FolderPath, SHA256, ProcessCommandLine, InitiatingProcessFileName
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+  - entityType: Process
+    fieldMappings:
+      - identifier: CommandLine
+        columnName: ProcessCommandLine
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

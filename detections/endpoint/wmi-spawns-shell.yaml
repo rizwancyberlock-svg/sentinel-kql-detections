@@ -1,0 +1,49 @@
+id: ab57c2f3-30c9-5f53-9f3b-50cfd17dfb8c
+name: Endpoint - WMI provider host spawned a shell (remote WMI execution)
+description: |
+  WmiPrvSE.exe launched cmd, PowerShell or a script host - the footprint of wmiexec, CrackMapExec and
+  other WMI-based lateral movement.
+
+  False positives: SCCM and monitoring agents that execute through WMI. Baseline by command line.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - LateralMovement
+relevantTechniques:
+  - T1047
+query: |
+  DeviceProcessEvents
+  | where InitiatingProcessFileName =~ "wmiprvse.exe"
+  | where FileName in~ ("cmd.exe", "powershell.exe", "pwsh.exe", "mshta.exe", "rundll32.exe", "regsvr32.exe", "wscript.exe", "cscript.exe")
+  | project TimeGenerated, DeviceName, AccountName, FileName, ProcessCommandLine
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+  - entityType: Process
+    fieldMappings:
+      - identifier: CommandLine
+        columnName: ProcessCommandLine
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

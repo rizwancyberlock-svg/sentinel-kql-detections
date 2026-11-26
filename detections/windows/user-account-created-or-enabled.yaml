@@ -1,0 +1,45 @@
+id: aeb6f976-fff1-5fc2-b39c-2d4295a56839
+name: Windows - User account created, enabled or password reset by another account
+description: |
+  Account lifecycle events 4720 (created), 4722 (enabled) and 4724 (password reset by someone else).
+  Re-enabling a disabled account is a classic stealthy persistence move.
+
+  False positives: Helpdesk and provisioning tools. Suppress the provisioning service account.
+severity: Low
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+relevantTechniques:
+  - T1136.002
+  - T1098
+query: |
+  SecurityEvent
+  | where EventID in (4720, 4722, 4724)
+  | extend Action = case(EventID == 4720, "Account created", EventID == 4722, "Account enabled", "Password reset by other account")
+  | project TimeGenerated, Computer, Action, TargetAccount = strcat(TargetDomainName, @"\", TargetUserName), Actor = strcat(SubjectDomainName, @"\", SubjectUserName)
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: TargetAccount
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

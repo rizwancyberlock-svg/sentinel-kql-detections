@@ -1,0 +1,49 @@
+id: b2d96c2e-b82f-527e-b0bb-83718912f73a
+name: Exchange Online - Mailbox-level forwarding to an external address
+description: |
+  Set-Mailbox with ForwardingSmtpAddress or ForwardingAddress. Unlike inbox rules, this forwards every
+  message silently and is invisible to the user in Outlook.
+
+  False positives: Admins forwarding a leaver's mailbox to their manager - should use internal addresses only. Block
+  external auto-forwarding with outbound spam policy.
+severity: High
+requiredDataConnectors:
+  - connectorId: Office365
+    dataTypes:
+      - OfficeActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+  - Exfiltration
+relevantTechniques:
+  - T1114.003
+query: |
+  OfficeActivity
+  | where OfficeWorkload == "Exchange" and Operation in~ ("Set-Mailbox", "New-TransportRule", "Set-TransportRule")
+  | where Parameters has_any ("ForwardingSmtpAddress", "ForwardingAddress", "RedirectMessageTo", "BlindCopyTo")
+  | extend Target = extract(@'"(?:ForwardingSmtpAddress|ForwardingAddress|RedirectMessageTo|BlindCopyTo)","Value":"([^"]*)"', 1, Parameters)
+  | where isnotempty(Target)
+  | extend ClientIPOnly = tostring(split(ClientIP, ":")[0])
+  | project TimeGenerated, UserId, Operation, MailboxOrRule = OfficeObjectId, Target, ClientIP = ClientIPOnly
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserId
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ClientIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

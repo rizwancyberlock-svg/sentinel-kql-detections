@@ -1,0 +1,51 @@
+id: 5adc7ac1-9055-57c6-82de-9d3274c98080
+name: Network - Firewall traffic to or from a threat-intelligence IP
+description: |
+  Allowed firewall sessions (CEF) where the source or destination matches an active IP indicator in
+  Sentinel threat intelligence. Covers 'outbound traffic to known malicious IPs', 'traffic to known
+  malicious IPs' and 'communication with C2 servers' using your own TI feeds.
+
+  False positives: Shared hosting/CDN IPs in low-confidence feeds. Filter on Confidence >= 70 once you know your feeds.
+severity: High
+requiredDataConnectors:
+  - connectorId: CEF
+    dataTypes:
+      - CommonSecurityLog
+      - ThreatIntelIndicators
+queryFrequency: 1h
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+relevantTechniques:
+  - T1071
+  - T1095
+query: |
+  let ti =
+      ThreatIntelIndicators
+      | where TimeGenerated > ago(14d)
+      | where IsActive == true and ObservableKey in ("ipv4-addr:value", "network-traffic:dst_ref.value")
+      | summarize arg_max(TimeGenerated, Confidence, ObservableValue) by Id
+      | project TIIP = ObservableValue, Confidence;
+  CommonSecurityLog
+  | where TimeGenerated > ago(1h)
+  | where DeviceAction !in~ ("deny", "drop", "block", "blocked", "reset-both", "denied")
+  | extend RemoteIP = iff(ipv4_is_private(DestinationIP), SourceIP, DestinationIP), LocalIP = iff(ipv4_is_private(DestinationIP), DestinationIP, SourceIP)
+  | join kind=inner ti on $left.RemoteIP == $right.TIIP
+  | summarize Sessions = count(), Ports = make_set(DestinationPort, 10), BytesSent = sum(SentBytes), FirstSeen = min(TimeGenerated) by LocalIP, RemoteIP, Confidence, DeviceVendor
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: RemoteIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

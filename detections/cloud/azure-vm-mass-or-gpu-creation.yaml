@@ -1,0 +1,46 @@
+id: 5d52f421-b3c4-51e2-b91e-ffba28e657ef
+name: Azure - Burst of VM creation or GPU VM sizes (possible cryptojacking)
+description: |
+  One caller creates 10+ VMs within an hour, or creates GPU-class VMs (NC/ND/NV series). Cryptojacking
+  with stolen cloud credentials looks exactly like this - covers 'unusual cloud resource usage'.
+
+  False positives: Scale sets and AI teams. Tune by subscription.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+relevantTechniques:
+  - T1496
+query: |
+  AzureActivity
+  | where OperationNameValue =~ "MICROSOFT.COMPUTE/VIRTUALMACHINES/WRITE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded", "Start", "Started")
+  | extend VmSize = tostring(parse_json(tostring(parse_json(tostring(Properties_d)).requestbody)).properties.hardwareProfile.vmSize)
+  | summarize VMs = dcount(_ResourceId), Sizes = make_set(VmSize, 10), Regions = make_set(tostring(split(_ResourceId, "/")[4]), 10) by Caller, CallerIpAddress, bin(TimeGenerated, 1h)
+  | where VMs >= 10 or Sizes has_any ("Standard_NC", "Standard_ND", "Standard_NV")
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

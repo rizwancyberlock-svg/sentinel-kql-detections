@@ -1,0 +1,53 @@
+id: 3255831a-d10e-5447-b8ce-4b108bfba8dd
+name: Endpoint - Web server process wrote a script file (web shell drop)
+description: |
+  IIS (w3wp), Apache, nginx, Tomcat or PHP wrote a .aspx/.asp/.php/.jsp/.jspx/.ashx file. That is how
+  web shells land after a file-upload or deserialization exploit - the 'malicious file uploads' use
+  case.
+
+  False positives: CMS platforms that generate cache pages (rare for .aspx). Application deployments normally run from
+  a deployment tool, not the web worker.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceFileEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - InitialAccess
+relevantTechniques:
+  - T1505.003
+  - T1190
+query: |
+  DeviceFileEvents
+  | where ActionType in ("FileCreated", "FileModified", "FileRenamed")
+  | where InitiatingProcessFileName in~ ("w3wp.exe", "httpd.exe", "nginx.exe", "tomcat.exe", "tomcat9.exe", "java.exe", "php-cgi.exe", "UMWorkerProcess.exe")
+  | where FileName matches regex @"(?i)\.(aspx|asp|ashx|asmx|php\d?|phtml|jsp|jspx|cfm)$"
+  | project TimeGenerated, DeviceName, FileName, FolderPath, SHA256, InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+  - entityType: File
+    fieldMappings:
+      - identifier: Name
+        columnName: FileName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

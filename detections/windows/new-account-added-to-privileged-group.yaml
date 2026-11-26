@@ -1,0 +1,53 @@
+id: 3ee40808-e38b-5aba-b863-31450a606aff
+name: Windows - Newly created account added to a privileged group within an hour
+description: |
+  An account is created (4720) and added to Domain Admins / Administrators / another privileged group
+  within an hour. Legitimate onboarding rarely grants admin on day one; attackers do it in minutes.
+
+  False positives: Rare. Some lab automation does this; confirm with the change record.
+severity: High
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 2h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1136.002
+  - T1098.007
+query: |
+  let privilegedGroups = dynamic(["Domain Admins", "Enterprise Admins", "Schema Admins", "Administrators", "Account Operators", "Backup Operators", "Server Operators", "DnsAdmins"]);
+  let created = SecurityEvent
+      | where EventID == 4720
+      | project CreatedTime = TimeGenerated, NewSid = TargetSid, NewAccount = TargetUserName, CreatedBy = SubjectUserName;
+  SecurityEvent
+  | where EventID in (4728, 4732, 4756)
+  | where TargetUserName in~ (privilegedGroups)
+  | project AddedTime = TimeGenerated, Computer, GroupName = TargetUserName, MemberSid, AddedBy = SubjectUserName
+  | join kind=inner created on $left.MemberSid == $right.NewSid
+  | where AddedTime between (CreatedTime .. (CreatedTime + 1h))
+  | project AddedTime, Computer, NewAccount, GroupName, CreatedBy, AddedBy, CreatedTime
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: NewAccount
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

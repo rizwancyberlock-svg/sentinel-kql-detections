@@ -1,0 +1,40 @@
+id: 64ce3a82-3d72-5dc2-91e8-dac5ccea6883
+name: Defender for Office 365 - Zero-hour auto purge failed to remove a threat
+description: |
+  Zero-hour auto purge (ZAP) tried to remove a phish/malware message after delivery but did not
+  succeed. The malicious message is still sitting in a mailbox - manual remediation required.
+
+  False positives: Messages already moved or deleted by the user (ActionResult such as 'Message not found').
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - EmailPostDeliveryEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1566
+query: |
+  EmailPostDeliveryEvents
+  | where ActionType has "ZAP"
+  | where ActionResult !in ("Success", "Succeeded")
+  | project TimeGenerated, RecipientEmailAddress, ActionType, Action, ActionResult, ThreatTypes, DeliveryLocation, NetworkMessageId
+entityMappings:
+  - entityType: Mailbox
+    fieldMappings:
+      - identifier: MailboxPrimaryAddress
+        columnName: RecipientEmailAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

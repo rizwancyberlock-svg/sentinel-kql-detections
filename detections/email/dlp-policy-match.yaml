@@ -1,0 +1,42 @@
+id: 91642c3c-bfb9-5605-841b-d67250167379
+name: Microsoft Purview - DLP policy match on email or files
+description: |
+  Purview DLP rule matches (DlpRuleMatch) across Exchange, SharePoint, OneDrive and Teams, aggregated
+  per user. Covers 'keyword-based DLP email monitoring' and 'non-encrypted sensitive data' via your
+  sensitive information types.
+
+  False positives: Finance/HR roles routinely handling regulated data. Tune per DLP policy sensitivity.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: Office365
+    dataTypes:
+      - OfficeActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+relevantTechniques:
+  - T1048
+  - T1567
+query: |
+  OfficeActivity
+  | where Operation in ("DlpRuleMatch", "DLPRuleMatch")
+  | summarize Matches = count(), Workloads = make_set(OfficeWorkload, 5), Objects = make_set(OfficeObjectId, 10) by UserId, bin(TimeGenerated, 1h)
+  | where Matches >= 3
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

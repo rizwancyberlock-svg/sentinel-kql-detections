@@ -1,0 +1,42 @@
+id: f94a8964-2d47-5cbc-86bc-1dc6b0a0147b
+name: Exchange Online - Mailbox accessed by someone other than the owner
+description: |
+  Mailbox activity where the logon is not the owner (delegate or admin), excluding service accounts.
+  Covers 'access to archived emails' and executive mailbox snooping.
+
+  False positives: Assistants with delegate access to executive mailboxes. Keep a watchlist of approved delegations.
+severity: Low
+requiredDataConnectors:
+  - connectorId: Office365
+    dataTypes:
+      - OfficeActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+relevantTechniques:
+  - T1114.002
+query: |
+  OfficeActivity
+  | where OfficeWorkload == "Exchange"
+  | extend LogonKind = tostring(column_ifexists("Logon_Type", ""))
+  | where LogonKind in ("1", "2", "Delegate", "Admin")    // 1 = Admin, 2 = Delegate
+  | where UserId != MailboxOwnerUPN and isnotempty(MailboxOwnerUPN)
+  | summarize Operations = make_set(Operation, 10), Count = count(), IPs = make_set(ClientIP, 5) by UserId, MailboxOwnerUPN, LogonKind, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

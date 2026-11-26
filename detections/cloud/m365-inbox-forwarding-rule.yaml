@@ -1,0 +1,56 @@
+id: a8aac319-483b-58ea-9cd9-df5d97d935e4
+name: Microsoft 365 - Suspicious inbox rule (forward, redirect, delete or hide)
+description: |
+  Inbox rules that forward/redirect mail, or that delete messages or move them to RSS Feeds, Archive,
+  Conversation History or Junk. Business email compromise actors set these up minutes after taking
+  over a mailbox, usually to hide replies from the real owner. KeywordBait = true (invoice, payment,
+  wire, hacked...) is a very strong signal.
+
+  False positives: Executive assistants and shared mailboxes. External forwarding destinations deserve a closer look
+  than internal ones.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: Office365
+    dataTypes:
+      - OfficeActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+  - Exfiltration
+relevantTechniques:
+  - T1114.003
+query: |
+  OfficeActivity
+  | where OfficeWorkload == "Exchange"
+  | where Operation in~ ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules")
+  | extend
+      Forwards = Parameters has_any ("ForwardTo", "ForwardAsAttachmentTo", "RedirectTo"),
+      // BEC actors more often HIDE replies than forward them: delete, or move to rarely-checked folders
+      Hides = Parameters has "DeleteMessage" or (Parameters has "MoveToFolder" and Parameters has_any ("RSS", "Archive", "Conversation History", "Junk")),
+      KeywordBait = Parameters has_any ("invoice", "payment", "wire", "bank", "urgent", "hacked", "phish", "password", "security")
+  | where Forwards or Hides
+  | extend RuleType = case(Forwards and Hides, "Forward + hide", Forwards, "Forward / redirect", "Hide (delete or move)")
+  | extend ClientIPOnly = tostring(split(ClientIP, ":")[0])
+  | project TimeGenerated, UserId, Operation, RuleType, KeywordBait, ClientIP = ClientIPOnly, Parameters
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserId
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ClientIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

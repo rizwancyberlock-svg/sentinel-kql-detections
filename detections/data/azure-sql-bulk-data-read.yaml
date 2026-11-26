@@ -1,0 +1,51 @@
+id: 4d29a9b9-f1dd-53df-8385-1a67f0651651
+name: Database - Large data read from Azure SQL (possible table dump)
+description: |
+  A single statement or principal returned 100,000+ rows within an hour (affected_rows in SQL
+  auditing). Covers 'database table dump detected' and 'unusual database queries'.
+
+  False positives: Reporting and ETL accounts. Interactive tools (App = SSMS, Azure Data Studio, sqlcmd) reading this
+  much are the interesting ones.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureSql
+    dataTypes:
+      - AzureDiagnostics
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+  - Exfiltration
+relevantTechniques:
+  - T1213.006
+  - T1005
+query: |
+  AzureDiagnostics
+  | where Category == "SQLSecurityAuditEvents"
+  | extend Rows = toreal(column_ifexists("affected_rows_d", real(0))), Statement = tostring(column_ifexists("statement_s", "")),
+           Principal = tostring(column_ifexists("server_principal_name_s", "")), ClientIP = tostring(column_ifexists("client_ip_s", "")),
+           App = tostring(column_ifexists("application_name_s", ""))
+  | where Statement has "select"
+  | summarize RowsRead = sum(Rows), Statements = count(), Sample = make_set(substring(Statement, 0, 200), 5) by Principal, ClientIP, App, Resource, bin(TimeGenerated, 1h)
+  | where RowsRead >= 100000
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: Principal
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ClientIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,41 @@
+id: 91d4b2e4-24a5-5b0f-9f18-543d7bd43a86
+name: Windows - Repeated failed logons for admin-named accounts
+description: |
+  10+ failed logons (4625) in 30 minutes for accounts named like administrators (Administrator, adm-*,
+  *-admin). The 'multiple failed admin logins' use case for on-prem AD.
+
+  False positives: Admins with stale credentials in mapped drives or scheduled tasks.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 30m
+queryPeriod: 30m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1110
+query: |
+  SecurityEvent
+  | where EventID == 4625
+  | where TargetUserName matches regex @"(?i)(^administrator$|^adm[_.-]|[_.-]adm$|admin)"
+  | summarize Failures = count(), Sources = make_set(IpAddress, 10), Hosts = make_set(Computer, 10) by TargetUserName, bin(TimeGenerated, 30m)
+  | where Failures >= 10
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: TargetUserName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

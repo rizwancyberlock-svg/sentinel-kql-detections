@@ -1,0 +1,43 @@
+id: 194c60d2-70f1-5872-adcd-c0502d10808b
+name: Windows - NTLMv1 authentication in use
+description: |
+  A successful logon (4624) negotiated with NTLM V1. NTLMv1 hashes can be cracked or relayed
+  trivially; seeing it means either a legacy system or a downgrade attack.
+
+  False positives: Old printers, NAS devices and legacy apps. The goal is to inventory and remove them, then disable
+  NTLMv1 by GPO.
+severity: Low
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1d
+queryPeriod: 1d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+  - DefenseEvasion
+relevantTechniques:
+  - T1557.001
+  - T1550.002
+query: |
+  SecurityEvent
+  | where EventID == 4624
+  | where LmPackageName == "NTLM V1"
+  | summarize Logons = count(), Accounts = make_set(TargetUserName, 20), Sources = make_set(IpAddress, 20), Workstations = make_set(WorkstationName, 20) by Computer
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,53 @@
+id: 8d695285-82a1-5d24-8cff-acf0bdfc5776
+name: Endpoint - Web server or database engine spawned a shell
+description: |
+  w3wp, Exchange UMWorkerProcess, Tomcat/Java, httpd, nginx, PHP or sqlservr launched cmd, PowerShell,
+  whoami or a LOLBin. Evidence of a working web shell or command injection - a 'malicious process
+  chain' with very few false positives.
+
+  False positives: Legacy web apps that shell out by design. Allowlist the exact ProcessCommandLine.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - Persistence
+relevantTechniques:
+  - T1505.003
+  - T1190
+  - T1059
+query: |
+  DeviceProcessEvents
+  | where InitiatingProcessFileName in~ ("w3wp.exe", "UMWorkerProcess.exe", "httpd.exe", "nginx.exe", "tomcat.exe", "tomcat9.exe", "php-cgi.exe", "sqlservr.exe")
+      or (InitiatingProcessFileName =~ "java.exe" and InitiatingProcessCommandLine has_any ("tomcat", "catalina", "weblogic", "jboss", "confluence", "jira"))
+  | where FileName in~ ("cmd.exe", "powershell.exe", "pwsh.exe", "whoami.exe", "net.exe", "net1.exe", "certutil.exe", "bitsadmin.exe", "mshta.exe", "rundll32.exe", "wscript.exe", "cscript.exe", "nltest.exe", "systeminfo.exe", "ipconfig.exe")
+  | project TimeGenerated, DeviceName, AccountName, InitiatingProcessFileName, FileName, ProcessCommandLine, InitiatingProcessCommandLine
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+  - entityType: Process
+    fieldMappings:
+      - identifier: CommandLine
+        columnName: ProcessCommandLine
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

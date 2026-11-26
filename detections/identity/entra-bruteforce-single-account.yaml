@@ -1,0 +1,48 @@
+id: 10156ea5-ddc4-5cfb-947d-de79f86c9d64
+name: Entra ID - Brute force against a single account
+description: |
+  10 or more failed password attempts against one account within 10 minutes. Complements the spray
+  rule (many users, few attempts) by catching the opposite pattern: one user, many attempts.
+
+  False positives: A user with a stale password saved in a mail client or phone. Check whether all attempts come from
+  one known device.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 10m
+queryPeriod: 10m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1110.001
+query: |
+  let threshold = 10;
+  SigninLogs
+  | where ResultType in ("50126", "50053")
+  | summarize Failures = count(), SourceIPs = make_set(IPAddress, 20), Apps = make_set(AppDisplayName, 10)
+      by UserPrincipalName, bin(TimeGenerated, 10m)
+  | where Failures >= threshold
+  | extend FirstIP = tostring(SourceIPs[0])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: FirstIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

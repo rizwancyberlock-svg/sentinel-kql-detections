@@ -1,0 +1,36 @@
+id: 8c1357d2-5b72-5e45-8089-90bc7ae54460
+name: Network - Many NXDOMAIN responses (possible DGA malware)
+description: |
+  One client gets NXDOMAIN for 100+ distinct names within an hour (ASIM DNS). Domain generation
+  algorithms try hundreds of random domains until one resolves.
+
+  False positives: Broken search-suffix configurations and browsers probing intranet names.
+severity: Medium
+requiredDataConnectors: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+relevantTechniques:
+  - T1568.002
+query: |
+  _Im_Dns(starttime = ago(1h), responsecodename = "NXDOMAIN")
+  | summarize Failed = dcount(DnsQuery), Sample = make_set(DnsQuery, 15) by SrcIpAddr
+  | where Failed >= 100
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SrcIpAddr
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

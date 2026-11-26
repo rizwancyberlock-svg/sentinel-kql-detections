@@ -1,0 +1,54 @@
+id: e592f0aa-1ab2-5912-87e3-276425b369e9
+name: Defender for Office 365 - Inbound mail failing DMARC delivered while claiming your domain
+description: |
+  Inbound messages that claim to come from one of your own domains, fail DMARC/composite
+  authentication, and were still delivered. Classic direct-domain spoofing used in CEO fraud - covers
+  'spoofed email addresses'.
+
+  False positives: Third-party senders (marketing platforms, ticketing) using your domain without SPF/DKIM alignment.
+  Fix their alignment rather than suppressing.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - EmailEvents
+queryFrequency: 1h
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1566
+  - T1656
+query: |
+  let ownDomains =
+      EmailEvents
+      | where TimeGenerated > ago(14d) and EmailDirection == "Outbound"
+      | distinct SenderFromDomain;
+  EmailEvents
+  | where TimeGenerated > ago(1h)
+  | where EmailDirection == "Inbound"
+  | where SenderFromDomain in (ownDomains)
+  | where AuthenticationDetails has_any (@'"DMARC":"fail"', @'"CompAuth":"fail"')
+  | where DeliveryAction == "Delivered"
+  | project TimeGenerated, SenderFromAddress, SenderMailFromAddress, SenderIPv4, RecipientEmailAddress, Subject, AuthenticationDetails, DeliveryLocation
+entityMappings:
+  - entityType: Mailbox
+    fieldMappings:
+      - identifier: MailboxPrimaryAddress
+        columnName: RecipientEmailAddress
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SenderIPv4
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

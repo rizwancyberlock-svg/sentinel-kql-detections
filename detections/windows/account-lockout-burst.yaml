@@ -1,0 +1,45 @@
+id: 39a265ed-a9ea-5014-8e2d-af246968c101
+name: Windows - Several different accounts locked out in a short window
+description: |
+  Five or more different accounts locked out (4740) within 15 minutes. One lockout is a forgotten
+  password; many at once is password spraying against Active Directory.
+
+  False positives: A password-policy change or a broken service using stale credentials across several accounts. In
+  4740 the caller computer is in TargetDomainName - check it first.
+severity: High
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 15m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1110.003
+query: |
+  SecurityEvent
+  | where EventID == 4740
+  | summarize
+      LockedAccounts = dcount(TargetUserName),
+      Accounts = make_set(TargetUserName, 50),
+      CallerComputers = make_set(TargetDomainName, 20)
+      by Computer, bin(TimeGenerated, 15m)
+  | where LockedAccounts >= 5
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

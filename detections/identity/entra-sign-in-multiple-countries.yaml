@@ -1,0 +1,47 @@
+id: 03d2d8e2-f275-5290-97bb-1adfc0e5876d
+name: Entra ID - Successful sign-ins from 3+ countries in one hour
+description: |
+  One account signs in successfully from three or more countries within an hour. Not physically
+  possible for a person; typical of token theft (AiTM phishing) or credential sharing.
+
+  False positives: VPN or privacy-relay users and travelling staff with multiple devices. Compare device IDs and user
+  agents before escalating.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+relevantTechniques:
+  - T1078.004
+query: |
+  SigninLogs
+  | where ResultType == "0"
+  | where isnotempty(Location)
+  | summarize
+      Countries = dcount(Location),
+      CountryList = make_set(Location),
+      IPs = make_set(IPAddress, 20),
+      Apps = make_set(AppDisplayName, 10)
+      by UserPrincipalName, bin(TimeGenerated, 1h)
+  | where Countries >= 3
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,48 @@
+id: 5e1165b5-b05c-553b-ae8d-4cd55a0670dd
+name: Entra ID - Burst of failed self-service password reset attempts
+description: |
+  Five or more failed self-service password reset attempts for one account in an hour. Attackers who
+  phished the phone number or email try SSPR to take the account over.
+
+  False positives: Confused users stuck in the SSPR flow; very rarely 5+ times in an hour.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1098
+query: |
+  AuditLogs
+  | where LoggedByService == "Self-service Password Management"
+  | where Result == "failure"
+  | extend TargetUser = coalesce(tostring(TargetResources[0].userPrincipalName), tostring(InitiatedBy.user.userPrincipalName)),
+           SourceIP = tostring(InitiatedBy.user.ipAddress)
+  | summarize Failures = count(), Steps = make_set(OperationName, 10), IPs = make_set(SourceIP, 10) by TargetUser, bin(TimeGenerated, 1h)
+  | where Failures >= 5
+  | extend FirstIP = tostring(IPs[0])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: TargetUser
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: FirstIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,55 @@
+id: 82473b2b-f1c2-574f-9506-04ca7cb48988
+name: Azure - Caller performs sensitive operations it has never used before
+description: |
+  A caller performs write/delete/action operations they have not performed in the previous 14 days, on
+  the sensitive providers (Authorization, KeyVault, Compute, Storage, Network, Sql, ManagedIdentity,
+  Security). Covers 'unusual cloud API calls' with a per-identity baseline.
+
+  False positives: New projects and new team members. Low severity by design - good for hunting and UEBA-style triage.
+severity: Low
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1d
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Discovery
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1078.004
+  - T1526
+query: |
+  let sensitive = dynamic(["MICROSOFT.AUTHORIZATION", "MICROSOFT.KEYVAULT", "MICROSOFT.COMPUTE", "MICROSOFT.STORAGE", "MICROSOFT.NETWORK", "MICROSOFT.SQL", "MICROSOFT.MANAGEDIDENTITY", "MICROSOFT.SECURITY"]);
+  let ops = AzureActivity
+      | where OperationNameValue has_any ("/WRITE", "/DELETE", "/ACTION")
+      | extend Provider = toupper(tostring(split(OperationNameValue, "/")[0]))
+      | where Provider in (sensitive) and ActivityStatusValue in~ ("Success", "Succeeded");
+  let baseline = ops | where TimeGenerated between (ago(14d) .. ago(1d)) | distinct Caller, OperationNameValue;
+  ops
+  | where TimeGenerated > ago(1d)
+  | join kind=leftanti baseline on Caller, OperationNameValue
+  | summarize NewOperations = make_set(OperationNameValue, 20), Count = count(), IPs = make_set(CallerIpAddress, 5) by Caller
+  | where array_length(NewOperations) >= 3
+  | extend FirstIP = tostring(IPs[0])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: FirstIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

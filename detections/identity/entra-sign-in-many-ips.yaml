@@ -1,0 +1,42 @@
+id: 10f436a7-48e9-5020-9d93-a494b41656cc
+name: Entra ID - One account signing in from many IP addresses in an hour
+description: |
+  Successful sign-ins for a single account from 10+ distinct IP addresses within an hour. Covers 'high
+  volume of logins' and shared/abused credentials better than a raw login count.
+
+  False positives: Mobile users roaming between carrier IPs and service accounts used from many build agents.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - CredentialAccess
+relevantTechniques:
+  - T1078.004
+query: |
+  SigninLogs
+  | where ResultType == "0"
+  | summarize DistinctIPs = dcount(IPAddress), IPs = make_set(IPAddress, 30), Countries = make_set(Location, 10), Apps = make_set(AppDisplayName, 10)
+      by UserPrincipalName, bin(TimeGenerated, 1h)
+  | where DistinctIPs >= 10
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

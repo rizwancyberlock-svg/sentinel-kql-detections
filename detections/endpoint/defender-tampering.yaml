@@ -1,0 +1,50 @@
+id: 18ec4817-18ce-5452-b389-353e1d02baa7
+name: Endpoint - Microsoft Defender tampering or exclusion added
+description: |
+  Set-MpPreference / Add-MpPreference used to disable real-time protection or add exclusions, or
+  Defender reporting a tampering attempt. Ransomware operators do this minutes before deployment.
+
+  False positives: Exclusions should come from Intune/GPO, not ad-hoc PowerShell. Vendor install scripts are the usual
+  exception.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+      - DeviceEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+relevantTechniques:
+  - T1562.001
+query: |
+  union
+      (DeviceProcessEvents
+      | where ProcessCommandLine has_any ("Set-MpPreference", "Add-MpPreference")
+      | where ProcessCommandLine has_any ("DisableRealtimeMonitoring", "DisableBehaviorMonitoring", "DisableIOAVProtection", "DisableScriptScanning", "DisableBlockAtFirstSeen", "ExclusionPath", "ExclusionProcess", "ExclusionExtension")
+      | project TimeGenerated, DeviceName, Account = AccountName, Activity = "PowerShell Defender change", Detail = ProcessCommandLine),
+      (DeviceEvents
+      | where ActionType == "TamperingAttempt"
+      | project TimeGenerated, DeviceName, Account = InitiatingProcessAccountName, Activity = "Defender tamper protection blocked", Detail = tostring(AdditionalFields))
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: Account
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

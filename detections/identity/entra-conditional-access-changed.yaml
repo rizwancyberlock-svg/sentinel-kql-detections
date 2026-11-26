@@ -1,0 +1,44 @@
+id: d3ddabf1-9c87-5913-a8a7-fe5fb1a805ae
+name: Entra ID - Conditional Access policy created, changed or deleted
+description: |
+  Changes to Conditional Access can quietly exempt an attacker's account or location from MFA. Every
+  change here deserves a second pair of eyes.
+
+  False positives: Identity team policy work. Pair with your change calendar.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+  - Persistence
+relevantTechniques:
+  - T1556.009
+query: |
+  AuditLogs
+  | where OperationName in ("Add conditional access policy", "Update conditional access policy", "Delete conditional access policy")
+  | extend
+      PolicyName = tostring(TargetResources[0].displayName),
+      Actor = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),
+      ActorIP = tostring(InitiatedBy.user.ipAddress)
+  | project TimeGenerated, OperationName, Result, PolicyName, Actor, ActorIP
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Actor
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,50 @@
+id: 7dd66655-2dc1-5c01-a31a-03828dfe1952
+name: Network - Possible DNS tunneling (many very long subdomains)
+description: |
+  A client resolves 50+ names with a 40+ character label within 15 minutes. Long, random labels carry
+  encoded data in DNS tunneling tools (iodine, dnscat2) and DNS beacons. Built on the ASIM DNS parser
+  (_Im_Dns), so it works with Windows DNS (AMA), Infoblox, Cisco Umbrella, Zscaler, Defender and any
+  other ASIM-normalized DNS source - not only the legacy DnsEvents table.
+
+  False positives: AV / EDR reputation lookups and some CDNs use long hashed labels. Allowlist by ParentDomain.
+severity: Medium
+requiredDataConnectors: []
+queryFrequency: 15m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+  - Exfiltration
+relevantTechniques:
+  - T1071.004
+  - T1048.003
+query: |
+  _Im_Dns
+  | where DnsQuery matches regex @"^[A-Za-z0-9_-]{40,}\."
+  | extend ParentDomain = strcat_array(array_slice(split(DnsQuery, "."), -2, -1), ".")
+  | summarize
+      LongQueries = count(),
+      UniqueNames = dcount(DnsQuery),
+      SampleNames = make_set(DnsQuery, 5)
+      by SrcIpAddr, ParentDomain, bin(TimeGenerated, 15m)
+  | where LongQueries >= 50
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SrcIpAddr
+  - entityType: DNS
+    fieldMappings:
+      - identifier: DomainName
+        columnName: ParentDomain
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

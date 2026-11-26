@@ -1,0 +1,56 @@
+id: 45a645ef-e2fa-5c72-a52a-bafd03592dd4
+name: Endpoint - Dual-use / offensive tool executed
+description: |
+  Execution of tools that are legitimate in an admin's hands but appear in almost every intrusion:
+  AdFind, SharpHound, Rubeus, Mimikatz, nmap, masscan, Impacket, PsExec, ngrok, chisel, rclone,
+  nanodump. Matches on the original file name too, so renamed binaries are caught.
+
+  False positives: IT and security teams. Keep a watchlist of approved admin hosts and accounts instead of turning the
+  rule off.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Discovery
+  - CredentialAccess
+  - LateralMovement
+relevantTechniques:
+  - T1087.002
+  - T1003
+  - T1046
+  - T1570
+query: |
+  let tools = dynamic(["adfind.exe", "sharphound.exe", "rubeus.exe", "mimikatz.exe", "nmap.exe", "masscan.exe", "psexec.exe", "psexec64.exe", "paexec.exe", "ngrok.exe", "chisel.exe", "rclone.exe", "nanodump.exe", "procdump.exe", "procdump64.exe", "lazagne.exe", "pwdump.exe", "netscan.exe", "advanced_ip_scanner.exe", "plink.exe", "wce.exe", "kerbrute.exe", "certify.exe", "seatbelt.exe", "sharpup.exe"]);
+  DeviceProcessEvents
+  | where FileName in~ (tools) or ProcessVersionInfoOriginalFileName in~ (tools) or ProcessCommandLine has_any ("secretsdump", "wmiexec.py", "smbexec.py", "atexec.py", "Invoke-Mimikatz", "Invoke-BloodHound")
+  | extend Tool = iff(isnotempty(ProcessVersionInfoOriginalFileName), ProcessVersionInfoOriginalFileName, FileName)
+  | project TimeGenerated, DeviceName, AccountName, Tool, FileName, FolderPath, ProcessCommandLine, InitiatingProcessFileName, SHA256
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+  - entityType: Process
+    fieldMappings:
+      - identifier: CommandLine
+        columnName: ProcessCommandLine
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

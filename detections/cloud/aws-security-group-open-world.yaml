@@ -1,0 +1,48 @@
+id: 34c414f9-a3a6-58dc-9b6f-3e67e16d36dd
+name: AWS - Security group opened to 0.0.0.0/0 on admin or database ports
+description: |
+  AuthorizeSecurityGroupIngress allowing 0.0.0.0/0 or ::/0 to SSH, RDP, WinRM, or database ports
+  (MySQL, Postgres, MSSQL, MongoDB, Redis, Elasticsearch).
+
+  False positives: Temporary troubleshooting. Use SSM Session Manager instead of open SSH.
+severity: High
+requiredDataConnectors:
+  - connectorId: AWS
+    dataTypes:
+      - AWSCloudTrail
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+  - InitialAccess
+relevantTechniques:
+  - T1562.007
+  - T1133
+query: |
+  AWSCloudTrail
+  | where EventName in ("AuthorizeSecurityGroupIngress", "ModifySecurityGroupRules")
+  | where isempty(ErrorCode)
+  | where RequestParameters has_any ("0.0.0.0/0", "::/0")
+  | where RequestParameters matches regex @'"(fromPort|toPort)":\s*(22|3389|5985|5986|3306|5432|1433|27017|6379|9200|-1)\b'
+  | project TimeGenerated, UserIdentityArn, SourceIpAddress, RecipientAccountId, AWSRegion, RequestParameters
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: UserIdentityArn
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

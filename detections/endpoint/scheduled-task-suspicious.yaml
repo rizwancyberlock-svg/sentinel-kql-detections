@@ -1,0 +1,49 @@
+id: ba258f98-ad14-5e7a-9b03-3feb0e3de1b3
+name: Endpoint - schtasks.exe creates a task running a script host or user-path binary
+description: |
+  schtasks /create whose action runs PowerShell, mshta, rundll32, regsvr32, wscript or a binary from
+  AppData/Temp/Public/ProgramData, or runs as SYSTEM from such paths.
+
+  False positives: Per-user application updaters. Allowlist by task name and signed binary path.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - Execution
+relevantTechniques:
+  - T1053.005
+query: |
+  DeviceProcessEvents
+  | where FileName =~ "schtasks.exe" and ProcessCommandLine has "/create"
+  | where ProcessCommandLine has_any ("powershell", "pwsh", "mshta", "rundll32", "regsvr32", "wscript", "cscript", "cmd /c", "cmd.exe /c", @"\AppData\", @"\Temp\", @"\Users\Public\", @"\ProgramData\")
+  | project TimeGenerated, DeviceName, AccountName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+  - entityType: Process
+    fieldMappings:
+      - identifier: CommandLine
+        columnName: ProcessCommandLine
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

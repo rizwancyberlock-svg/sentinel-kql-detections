@@ -1,0 +1,50 @@
+id: 94e04a68-7a4b-5400-b766-2da2552a49f9
+name: Defender for Office 365 - User clicked through to a malicious URL
+description: |
+  Safe Links recorded a click on a URL classified as malicious where the user clicked through the
+  warning page, or the click was allowed. Strongly suggests the user entered credentials or downloaded
+  a payload.
+
+  False positives: Security staff testing URLs. Reset credentials if the URL was a credential phish.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - UrlClickEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - Execution
+relevantTechniques:
+  - T1566.002
+  - T1204.001
+query: |
+  UrlClickEvents
+  | where IsClickedThrough == true or (ActionType == "ClickAllowed" and isnotempty(ThreatTypes))
+  | project TimeGenerated, AccountUpn, Url, ActionType, IsClickedThrough, ThreatTypes, Workload, IPAddress, NetworkMessageId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: AccountUpn
+  - entityType: URL
+    fieldMappings:
+      - identifier: Url
+        columnName: Url
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

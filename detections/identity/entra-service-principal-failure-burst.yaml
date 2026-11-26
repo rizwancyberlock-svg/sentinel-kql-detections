@@ -1,0 +1,53 @@
+id: 5e6ad1e6-aedb-5af7-9706-d59272ef72ee
+name: Entra ID - Burst of failed service principal sign-ins
+description: |
+  A service principal fails authentication 20+ times in an hour. Points to a leaked or rotated secret
+  being tried from somewhere it shouldn't be, or an attacker probing app credentials.
+
+  False positives: An automation job still using an expired secret after rotation. The error code 7000222 (expired
+  secret) usually tells you that quickly.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AADServicePrincipalSignInLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1110
+query: |
+  AADServicePrincipalSignInLogs
+  | where ResultType != "0"
+  | summarize
+      Failures = count(),
+      ErrorCodes = make_set(ResultType, 10),
+      IPs = make_set(IPAddress, 10),
+      Resources = make_set(ResourceDisplayName, 10)
+      by ServicePrincipalName, AppId, bin(TimeGenerated, 1h)
+  | where Failures >= 20
+  | extend FirstIP = tostring(IPs[0])
+entityMappings:
+  - entityType: CloudApplication
+    fieldMappings:
+      - identifier: AppId
+        columnName: AppId
+      - identifier: Name
+        columnName: ServicePrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: FirstIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

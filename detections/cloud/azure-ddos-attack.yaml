@@ -1,0 +1,41 @@
+id: 3c7399bb-fe6a-54f2-949e-604a7ebd3dde
+name: Azure - DDoS attack mitigation started on a public IP
+description: |
+  Azure DDoS Protection started mitigating an attack against a protected public IP
+  (DDoSProtectionNotifications). Covers the DDoS use case with the platform's own detection.
+
+  False positives: None - a DDoS mitigation is always worth knowing about.
+severity: High
+requiredDataConnectors:
+  - connectorId: DDOS
+    dataTypes:
+      - AzureDiagnostics
+queryFrequency: 15m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+relevantTechniques:
+  - T1498
+query: |
+  AzureDiagnostics
+  | where Category == "DDoSProtectionNotifications"
+  | extend NotificationType = tostring(column_ifexists("type_s", "")), PublicIP = tostring(column_ifexists("publicIpAddress_s", ""))
+  | where NotificationType has "MitigationStarted"
+  | project TimeGenerated, Resource, PublicIP, NotificationType, Message = tostring(column_ifexists("Message", ""))
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: PublicIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

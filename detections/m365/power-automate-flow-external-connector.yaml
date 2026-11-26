@@ -1,0 +1,50 @@
+id: e2f7d794-df50-5bef-b971-13081504e174
+name: Power Automate - Flow created that sends data to external services
+description: |
+  A Power Automate flow was created or edited by a user. Flows that forward mail or files to HTTP
+  endpoints or personal accounts are a quiet, persistent exfiltration channel that survives password
+  resets.
+
+  False positives: Citizen developers building legitimate automation. Review flows with external connectors through DLP
+  policies in the Power Platform admin center.
+severity: Low
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - CloudAppEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+  - Persistence
+relevantTechniques:
+  - T1020
+  - T1567
+query: |
+  CloudAppEvents
+  | where Application has_any ("Power Automate", "Microsoft Flow")
+  | where ActionType in ("CreateFlow", "EditFlow", "Create flow", "Edit flow")
+  | extend Details = tostring(RawEventData)
+  | extend Risky = Details has_any ("http", "gmail", "outlook.com", "dropbox", "googledrive", "webhook")
+  | project TimeGenerated, AccountDisplayName, AccountId, ActionType, ObjectName, Risky, IPAddress
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountDisplayName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

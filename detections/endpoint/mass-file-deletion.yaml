@@ -1,0 +1,46 @@
+id: 6dc797eb-f7f4-511b-bb4e-95d2ed6d976f
+name: Endpoint - Mass file deletion by one process
+description: |
+  A single process deletes 500+ files on one device in 10 minutes. Wipers, ransomware cleanup stages
+  and malicious insiders all produce this pattern.
+
+  False positives: Build systems, temp cleaners and software uninstallers. Exclude by process path.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceFileEvents
+queryFrequency: 15m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+relevantTechniques:
+  - T1485
+  - T1070.004
+query: |
+  DeviceFileEvents
+  | where ActionType == "FileDeleted"
+  | summarize Deleted = count(), Folders = make_set(FolderPath, 10) by DeviceName, InitiatingProcessFileName, InitiatingProcessAccountName, bin(TimeGenerated, 10m)
+  | where Deleted >= 500
+  | where InitiatingProcessFileName !in~ ("MsMpEng.exe", "TiWorker.exe", "cleanmgr.exe", "OneDrive.exe", "msiexec.exe")
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

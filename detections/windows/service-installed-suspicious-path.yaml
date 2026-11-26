@@ -1,0 +1,49 @@
+id: 52657c88-5319-562a-b321-8687ba4583d3
+name: Windows - Service installed from a user-writable path or with a shell command
+description: |
+  A new service (4697) whose binary lives in Temp, AppData, ProgramData or Public, or that launches
+  cmd / PowerShell. PsExec-style lateral movement and many persistence kits look exactly like this.
+  Requires the 'Audit Security System Extension' policy; if you don't have it, use the 7045 version of
+  this rule.
+
+  False positives: Some vendor installers stage service binaries in ProgramData. Check the signer and the parent
+  installer.
+severity: High
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1543.003
+  - T1569.002
+query: |
+  SecurityEvent
+  | where EventID == 4697
+  | where ServiceFileName has_any (@"\Temp\", @"\AppData\", @"\ProgramData\", @"\Users\Public\", "cmd.exe /c", "powershell", "%COMSPEC%")
+  | project TimeGenerated, Computer, Account, ServiceName, ServiceFileName, ServiceAccount, ServiceStartType
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Account
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

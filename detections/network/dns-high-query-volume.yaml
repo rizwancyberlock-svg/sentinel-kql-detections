@@ -1,0 +1,36 @@
+id: 8c65db2b-48ec-554c-acc1-083108c066b2
+name: Network - Single client generating an extreme DNS query volume
+description: |
+  One client sends 10,000+ DNS queries in an hour (ASIM DNS). Covers 'high volume of DNS queries' -
+  DNS tunneling, DGA malware and misbehaving software all show up here.
+
+  False positives: DNS forwarders, proxies and mail servers. Exclude infrastructure IPs.
+severity: Low
+requiredDataConnectors: []
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+relevantTechniques:
+  - T1071.004
+query: |
+  _Im_Dns(starttime = ago(1h))
+  | summarize Queries = count(), UniqueDomains = dcount(DnsQuery), Sample = make_set(DnsQuery, 10) by SrcIpAddr
+  | where Queries >= 10000
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SrcIpAddr
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

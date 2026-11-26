@@ -1,0 +1,44 @@
+id: 0365450c-1ddd-5ab7-8751-d1c4b4c0a29d
+name: AWS - KMS key scheduled for deletion or disabled
+description: |
+  ScheduleKeyDeletion / DisableKey. Destroying the key destroys access to everything it encrypts - a
+  cloud ransomware and sabotage technique.
+
+  False positives: Planned key rotation clean-up.
+severity: High
+requiredDataConnectors:
+  - connectorId: AWS
+    dataTypes:
+      - AWSCloudTrail
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+relevantTechniques:
+  - T1485
+  - T1486
+query: |
+  AWSCloudTrail
+  | where EventName in ("ScheduleKeyDeletion", "DisableKey", "PutKeyPolicy") and isempty(ErrorCode)
+  | project TimeGenerated, EventName, UserIdentityArn, SourceIpAddress, RecipientAccountId, RequestParameters
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: UserIdentityArn
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

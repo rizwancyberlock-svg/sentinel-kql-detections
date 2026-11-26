@@ -1,0 +1,48 @@
+id: 6ae3af6d-4203-5be5-a838-8173f006226a
+name: Defender for Cloud - High severity workload alert
+description: |
+  High severity alerts from Defender for Cloud plans (Servers, Storage, Key Vault,
+  Containers/Kubernetes, SQL, App Service, Resource Manager, DNS). Covers container breakout, cloud
+  workload implants and cloud database exfiltration scenarios that are detected by Defender's own
+  analytics.
+
+  False positives: Use Sentinel's built-in Microsoft Security incident creation instead if you want every alert; this
+  rule keeps only high severity, unresolved ones.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureSecurityCenter
+    dataTypes:
+      - SecurityAlert
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1610
+  - T1611
+  - T1078.004
+query: |
+  SecurityAlert
+  | where ProductName in ("Azure Security Center", "Microsoft Defender for Cloud", "Azure Defender")
+  | where AlertSeverity == "High"
+  | where Status != "Resolved"
+  | extend Resource = tostring(parse_json(ExtendedProperties)["resourceType"])
+  | project TimeGenerated, AlertName, AlertSeverity, CompromisedEntity, Resource, Tactics, Techniques, Description, SystemAlertId
+entityMappings:
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: CompromisedEntity
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

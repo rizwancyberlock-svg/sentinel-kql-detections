@@ -1,0 +1,44 @@
+id: 974550dd-d977-5e91-a244-fbf0840648d1
+name: Network - Allowed cleartext protocol to the internet (Telnet, FTP, TFTP, rsh)
+description: |
+  Allowed outbound Telnet, FTP, TFTP or r-services to a public IP. Covers 'unusual protocol usage' and
+  'non-encrypted traffic' - credentials and data cross the internet in clear text, and these are
+  classic exfiltration channels.
+
+  False positives: Legacy B2B FTP transfers. Move them to SFTP/FTPS.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: CEF
+    dataTypes:
+      - CommonSecurityLog
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+  - CommandAndControl
+relevantTechniques:
+  - T1048.003
+  - T1071
+query: |
+  CommonSecurityLog
+  | where DestinationPort in (21, 23, 69, 512, 513, 514) or ApplicationProtocol in~ ("ftp", "telnet", "tftp")
+  | where ipv4_is_private(SourceIP) and not(ipv4_is_private(DestinationIP))
+  | where DeviceAction !in~ ("deny", "drop", "block", "blocked", "denied")
+  | summarize Sessions = count(), BytesSent = sum(SentBytes), Destinations = make_set(DestinationIP, 10) by SourceIP, DestinationPort, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

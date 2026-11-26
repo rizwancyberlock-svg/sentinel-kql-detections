@@ -1,0 +1,59 @@
+id: 2df2341b-157c-5536-a78e-7c5421dfa510
+name: Entra ID - OAuth consent granted with high-risk permissions
+description: |
+  A user or admin consented to an application that requested mailbox, file or directory-wide
+  permissions. Illicit consent grants give persistent API access that survives a password reset.
+
+  False positives: Sanctioned SaaS onboarding. Restrict user consent to verified publishers so only admins can grant
+  these scopes.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+  - Persistence
+relevantTechniques:
+  - T1528
+query: |
+  let riskyScopes = dynamic(["Mail.Read", "Mail.ReadWrite", "Mail.Send", "Files.Read.All", "Files.ReadWrite.All", "Sites.ReadWrite.All", "Directory.ReadWrite.All", "User.ReadWrite.All", "MailboxSettings.ReadWrite", "full_access_as_app", "offline_access"]);
+  AuditLogs
+  | where OperationName == "Consent to application"
+  | where Result == "success"
+  | mv-expand Prop = TargetResources[0].modifiedProperties
+  | where tostring(Prop.displayName) == "ConsentAction.Permissions"
+  | extend Permissions = tostring(Prop.newValue)
+  | where Permissions has_any (riskyScopes)
+  | extend
+      AppName = tostring(TargetResources[0].displayName),
+      ConsentedBy = tostring(InitiatedBy.user.userPrincipalName),
+      ConsentIP = tostring(InitiatedBy.user.ipAddress)
+  | project TimeGenerated, AppName, ConsentedBy, ConsentIP, Permissions, CorrelationId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: ConsentedBy
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ConsentIP
+  - entityType: CloudApplication
+    fieldMappings:
+      - identifier: Name
+        columnName: AppName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

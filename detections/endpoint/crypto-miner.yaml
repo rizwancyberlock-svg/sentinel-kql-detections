@@ -1,0 +1,48 @@
+id: e5f726c1-4cf5-5134-874e-268041d61685
+name: Endpoint - Cryptocurrency miner activity
+description: |
+  Process names or command-line arguments typical of crypto miners (xmrig, stratum+tcp, --donate-
+  level, mining pool hosts), on Windows or Linux.
+
+  False positives: None on corporate devices.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+relevantTechniques:
+  - T1496
+query: |
+  DeviceProcessEvents
+  | where FileName has_any ("xmrig", "xmr-stak", "minerd", "cpuminer", "nbminer", "t-rex", "phoenixminer", "lolminer")
+      or ProcessCommandLine has_any ("stratum+tcp://", "stratum+ssl://", "--donate-level", "pool.minexmr", "moneroocean", "nanopool.org", "2miners.com", "nicehash")
+  | project TimeGenerated, DeviceName, AccountName, FileName, FolderPath, ProcessCommandLine, SHA256
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+  - entityType: Process
+    fieldMappings:
+      - identifier: CommandLine
+        columnName: ProcessCommandLine
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

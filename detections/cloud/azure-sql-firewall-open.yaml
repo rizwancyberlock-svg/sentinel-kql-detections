@@ -1,0 +1,53 @@
+id: f9206daa-9138-5265-879f-ba26221fd470
+name: Azure - SQL server firewall rule opened to the internet
+description: |
+  An Azure SQL firewall rule covering 0.0.0.0-255.255.255.255 (or any very wide public range) was
+  created. Exposes the database to password spraying from anywhere.
+
+  False positives: The special 0.0.0.0-0.0.0.0 rule ('allow Azure services') is intentionally excluded.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+  - InitialAccess
+relevantTechniques:
+  - T1562.007
+  - T1133
+query: |
+  AzureActivity
+  | where OperationNameValue =~ "MICROSOFT.SQL/SERVERS/FIREWALLRULES/WRITE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded", "Start", "Started")
+  | extend Body = parse_json(tostring(parse_json(tostring(Properties_d)).requestbody))
+  | extend StartIp = tostring(Body.properties.startIpAddress), EndIp = tostring(Body.properties.endIpAddress)
+  | where (StartIp == "0.0.0.0" and EndIp == "255.255.255.255") or (EndIp != "0.0.0.0" and not(ipv4_is_private(StartIp)) and ipv4_compare(EndIp, StartIp) > 0 and parse_ipv4(EndIp) - parse_ipv4(StartIp) > 65535)
+  | project TimeGenerated, Caller, CallerIpAddress, StartIp, EndIp, _ResourceId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: _ResourceId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

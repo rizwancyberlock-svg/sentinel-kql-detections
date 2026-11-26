@@ -1,0 +1,47 @@
+id: af6e4f46-3758-5ac1-abf2-942283887da7
+name: SharePoint - Mass access to files on sensitive sites
+description: |
+  One user opens or downloads 100+ distinct files within an hour on SharePoint sites listed in the
+  'SensitiveSites' watchlist (finance, HR, legal, M&A). Covers 'PII data access', 'access to financial
+  records', 'sensitive file access patterns' and 'mass file access attempts'.
+
+  False positives: Department members doing their job. Thresholds should be set per site after a week of baseline.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: Office365
+    dataTypes:
+      - OfficeActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+relevantTechniques:
+  - T1213.002
+  - T1530
+query: |
+  // Watchlist "SensitiveSites" whose SearchKey is the site URL (Sentinel > Watchlists)
+  let sensitiveSites = _GetWatchlist("SensitiveSites") | project SiteUrl = tolower(tostring(SearchKey));
+  OfficeActivity
+  | where OfficeWorkload == "SharePoint"
+  | where Operation in ("FileAccessed", "FileDownloaded", "FilePreviewed", "FileSyncDownloadedFull")
+  | extend SiteUrl = tolower(Site_Url)
+  | where SiteUrl in (sensitiveSites)
+  | summarize DistinctFiles = dcount(SourceFileName), Operations = make_set(Operation, 5), IPs = make_set(ClientIP, 5) by UserId, SiteUrl, bin(TimeGenerated, 1h)
+  | where DistinctFiles >= 100
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

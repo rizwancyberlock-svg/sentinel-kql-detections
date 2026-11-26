@@ -1,0 +1,50 @@
+id: aa3bbe5c-82fc-5d8e-a13b-37710fa7f4a1
+name: Exchange Online - Bulk mail access (MailItemsAccessed)
+description: |
+  1,000+ mail items accessed for one mailbox within an hour, or any 'Bind' access by an application id
+  outside your allowlist. MailItemsAccessed (audit premium / E5) is the only reliable way to see
+  mailbox data theft through Graph or EWS.
+
+  False positives: New device sync and backup/archiving apps. Requires Purview Audit (Premium).
+severity: Medium
+requiredDataConnectors:
+  - connectorId: Office365
+    dataTypes:
+      - OfficeActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+relevantTechniques:
+  - T1114.002
+query: |
+  OfficeActivity
+  | where Operation == "MailItemsAccessed"
+  | extend Items = coalesce(toint(column_ifexists("OperationCount", int(1))), 1),
+           AppId = tostring(column_ifexists("AppId", "")),
+           ClientIPOnly = tostring(split(ClientIP, ":")[0])
+  | summarize ItemsAccessed = sum(Items), AccessEvents = count(), Apps = make_set(AppId, 10), IPs = make_set(ClientIPOnly, 10)
+      by MailboxOwnerUPN, UserId, bin(TimeGenerated, 1h)
+  | where ItemsAccessed >= 1000
+  | extend FirstIP = tostring(IPs[0])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserId
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: FirstIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

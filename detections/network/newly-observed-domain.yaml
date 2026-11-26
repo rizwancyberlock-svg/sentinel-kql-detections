@@ -1,0 +1,49 @@
+id: 7c88c26e-3d87-5315-aadb-b3daf18486ba
+name: Network - Internal host resolves a domain never seen in the organization
+description: |
+  Domains queried today that no client resolved in the previous 14 days, contacted by at most two
+  hosts. A practical, data-driven stand-in for 'access to newly registered domains' that needs no
+  external NRD feed: fresh attacker infrastructure is new to you by definition.
+
+  False positives: Plenty of benign new domains. Low severity by design: use it to enrich other alerts and for hunting.
+severity: Low
+requiredDataConnectors: []
+queryFrequency: 1d
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+  - InitialAccess
+relevantTechniques:
+  - T1568
+  - T1583.001
+query: |
+  let known =
+      _Im_Dns(starttime = ago(14d), endtime = ago(1d))
+      | extend Parent = strcat_array(array_slice(split(tolower(DnsQuery), "."), -2, -1), ".")
+      | distinct Parent;
+  _Im_Dns(starttime = ago(1d))
+  | extend Parent = strcat_array(array_slice(split(tolower(DnsQuery), "."), -2, -1), ".")
+  | where Parent !in (known)
+  | summarize Hosts = dcount(SrcIpAddr), Queries = count(), SampleNames = make_set(DnsQuery, 5), FirstHost = any(SrcIpAddr) by Parent
+  | where Hosts <= 2
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: FirstHost
+  - entityType: DNS
+    fieldMappings:
+      - identifier: DomainName
+        columnName: Parent
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

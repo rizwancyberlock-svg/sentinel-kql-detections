@@ -1,0 +1,56 @@
+id: e57420c2-0617-52b3-83cd-448a317f7fbb
+name: Endpoint - Non-browser process connecting to file-sharing, paste or tunnel services
+description: |
+  A process that is not a browser connects to paste sites, anonymous file-sharing, webhook or tunnel
+  services (pastebin, transfer.sh, file.io, gofile, anonfiles, ngrok, trycloudflare, webhook.site,
+  discord CDN). Common for payload staging and exfiltration - the 'suspicious traffic to cloud
+  services' use case.
+
+  False positives: Developer tools pulling from raw.githubusercontent.com. Remove it from the list if your developers
+  make it noisy.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceNetworkEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+  - Exfiltration
+relevantTechniques:
+  - T1102
+  - T1567
+  - T1105
+query: |
+  let services = dynamic(["pastebin.com", "paste.ee", "hastebin.com", "transfer.sh", "file.io", "gofile.io", "anonfiles", "temp.sh", "ngrok.io", "ngrok-free.app", "trycloudflare.com", "webhook.site", "requestbin", "cdn.discordapp.com", "discord.com/api/webhooks", "api.telegram.org", "raw.githubusercontent.com", "mega.nz"]);
+  let browsers = dynamic(["chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "iexplore.exe", "msedgewebview2.exe"]);
+  DeviceNetworkEvents
+  | where RemoteUrl has_any (services)
+  | where InitiatingProcessFileName !in~ (browsers)
+  | project TimeGenerated, DeviceName, InitiatingProcessFileName, InitiatingProcessCommandLine, InitiatingProcessAccountName, RemoteUrl, RemoteIP, RemotePort
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+  - entityType: URL
+    fieldMappings:
+      - identifier: Url
+        columnName: RemoteUrl
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

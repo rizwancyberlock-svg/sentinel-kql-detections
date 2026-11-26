@@ -1,0 +1,50 @@
+id: 7533e107-55d1-50ee-83d2-414a41c1cf81
+name: Windows - Successful RDP logon from a public IP address
+description: |
+  LogonType 10 (RDP) success from a non-private IP. Exposed RDP is still the #1 ransomware entry
+  point; this tells you it is not only exposed but being used.
+
+  False positives: Should be none. Admin access belongs behind a VPN or bastion.
+severity: High
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - LateralMovement
+relevantTechniques:
+  - T1133
+  - T1021.001
+query: |
+  SecurityEvent
+  | where EventID == 4624 and LogonType == 10
+  | where isnotempty(IpAddress) and IpAddress != "-" and not(ipv4_is_private(IpAddress)) and IpAddress != "127.0.0.1"
+  | project TimeGenerated, Computer, Account = strcat(TargetDomainName, @"\", TargetUserName), IpAddress
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Account
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

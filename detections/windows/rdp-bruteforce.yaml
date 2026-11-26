@@ -1,0 +1,52 @@
+id: 090c4a70-54f5-561c-b857-9ab4797bdff5
+name: Windows - RDP / network logon brute force against one host
+description: |
+  20+ failed logons (4625) from one source to one host in 15 minutes. With Network Level
+  Authentication, failed RDP attempts are logged as LogonType 3 rather than 10, so both are counted.
+
+  False positives: Users with saved, expired RDP credentials retrying. A single account with SubStatus 0xC000006A (bad
+  password) from a known workstation is usually benign.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 15m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1110.001
+  - T1021.001
+query: |
+  SecurityEvent
+  | where EventID == 4625
+  | where LogonType in (3, 10)
+  | where isnotempty(IpAddress) and IpAddress !in ("-", "127.0.0.1", "::1")
+  | summarize
+      Failures = count(),
+      Accounts = make_set(TargetUserName, 20),
+      SubStatuses = make_set(SubStatus, 5)
+      by IpAddress, Computer, bin(TimeGenerated, 15m)
+  | where Failures >= 20
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IpAddress
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

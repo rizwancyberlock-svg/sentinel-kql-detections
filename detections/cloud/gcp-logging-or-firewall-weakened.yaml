@@ -1,0 +1,46 @@
+id: 8989287e-dee5-57f8-b67f-658cafd5bd4b
+name: Google Cloud - Log sink deleted or firewall opened to the internet
+description: |
+  A Cloud Logging sink deleted/updated, or a VPC firewall rule allowing 0.0.0.0/0. Blind the SIEM,
+  then open the door.
+
+  False positives: Platform team changes via IaC.
+severity: High
+requiredDataConnectors:
+  - connectorId: GCPAuditLogsDefinition
+    dataTypes:
+      - GCPAuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+relevantTechniques:
+  - T1562.008
+  - T1562.007
+query: |
+  GCPAuditLogs
+  | where MethodName has_any ("DeleteSink", "UpdateSink", "DeleteExclusion", "CreateExclusion")
+      or (MethodName has_any ("compute.firewalls.insert", "compute.firewalls.patch", "compute.firewalls.update") and tostring(Request) has "0.0.0.0/0")
+  | extend CallerIP = tostring(RequestMetadata.callerIp)
+  | project TimeGenerated, MethodName, PrincipalEmail, CallerIP, ProjectId, GCPResourceName
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: PrincipalEmail
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,45 @@
+id: a0ddab33-a40f-5338-b1d0-6ed481f2db1f
+name: AWS - CloudTrail, GuardDuty or Config logging disabled
+description: |
+  StopLogging, DeleteTrail, PutEventSelectors, DeleteDetector, DisassociateFromMasterAccount,
+  StopConfigurationRecorder and friends. Attackers turn off the cameras first.
+
+  False positives: Trail migrations by the platform team.
+severity: High
+requiredDataConnectors:
+  - connectorId: AWS
+    dataTypes:
+      - AWSCloudTrail
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+relevantTechniques:
+  - T1562.008
+  - T1562.001
+query: |
+  AWSCloudTrail
+  | where EventName in ("StopLogging", "DeleteTrail", "UpdateTrail", "PutEventSelectors", "DeleteDetector", "UpdateDetector", "DisassociateFromMasterAccount", "DisassociateFromAdministratorAccount", "StopConfigurationRecorder", "DeleteConfigurationRecorder", "DeleteFlowLogs", "DeleteLogGroup")
+  | where isempty(ErrorCode)
+  | project TimeGenerated, EventName, UserIdentityArn, UserIdentityType, SourceIpAddress, RecipientAccountId, AWSRegion, RequestParameters
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: UserIdentityArn
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

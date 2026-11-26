@@ -1,0 +1,43 @@
+id: e9ce3855-df84-59c9-b10f-9101ecee5511
+name: Network - Unusually large ICMP volume from one host (possible tunneling)
+description: |
+  More than 1 MB of ICMP traffic or 1,000+ ICMP packets from one internal host to one external host
+  within an hour. Normal pings are tiny; ICMP tunnels (icmpsh, ptunnel) carry real data.
+
+  False positives: Network monitoring that pings external targets continuously - small packets, so Bytes stays low.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: CEF
+    dataTypes:
+      - CommonSecurityLog
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CommandAndControl
+  - Exfiltration
+relevantTechniques:
+  - T1095
+  - T1048
+query: |
+  CommonSecurityLog
+  | where Protocol =~ "ICMP" or ApplicationProtocol =~ "icmp"
+  | where ipv4_is_private(SourceIP) and not(ipv4_is_private(DestinationIP))
+  | summarize Packets = count(), Bytes = sum(SentBytes + ReceivedBytes) by SourceIP, DestinationIP, bin(TimeGenerated, 1h)
+  | where Bytes > 1048576 or Packets >= 1000
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

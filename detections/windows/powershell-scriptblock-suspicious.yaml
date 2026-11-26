@@ -1,0 +1,46 @@
+id: 6149d6c7-d0ac-5e47-8195-18bbe08db670
+name: Windows - Suspicious PowerShell script block (4104)
+description: |
+  PowerShell Script Block Logging (event 4104, Microsoft-Windows-PowerShell/Operational) shows
+  download cradles, AMSI bypass or credential-theft keywords. Note: 4104 arrives in the Event table,
+  not SecurityEvent.
+
+  False positives: Security tooling and admin scripts that legitimately use FromBase64String. Tune by script path or
+  signer once you know your baseline.
+severity: High
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - Event
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Execution
+  - DefenseEvasion
+relevantTechniques:
+  - T1059.001
+  - T1562.001
+query: |
+  let indicators = dynamic(["AmsiUtils", "amsiInitFailed", "Net.WebClient", "DownloadString", "Invoke-Mimikatz", "sekurlsa::", "Invoke-Kerberoast", "FromBase64String", "VirtualAlloc", "System.Reflection.Assembly]::Load"]);
+  Event
+  | where Source == "Microsoft-Windows-PowerShell" and EventID == 4104
+  | where EventData has_any (indicators)
+  | extend MatchedIndicators = extract_all(@"(AmsiUtils|amsiInitFailed|Net\.WebClient|DownloadString|Invoke-Mimikatz|sekurlsa::|Invoke-Kerberoast|FromBase64String|VirtualAlloc)", EventData)
+  | project TimeGenerated, Computer, UserName, MatchedIndicators, EventData
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

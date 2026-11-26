@@ -1,0 +1,43 @@
+id: 55ffe5b4-6406-5c9a-9a7f-15e979b5bba4
+name: Defender for Office 365 - Internal user sending phish or malware
+description: |
+  Defender flagged intra-org or outbound mail from your own user as phish or malware. A strong
+  indicator that the sending mailbox is compromised and being used for lateral phishing.
+
+  False positives: Security teams forwarding samples internally. Exclude the analysis mailbox.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - EmailEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - LateralMovement
+  - InitialAccess
+relevantTechniques:
+  - T1534
+  - T1566
+query: |
+  EmailEvents
+  | where EmailDirection in ("Intra-org", "Outbound")
+  | where ThreatTypes has_any ("Phish", "Malware")
+  | summarize Messages = dcount(NetworkMessageId), Recipients = make_set(RecipientEmailAddress, 30), Subjects = make_set(Subject, 5), Threats = make_set(ThreatTypes, 5)
+      by SenderFromAddress, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: Mailbox
+    fieldMappings:
+      - identifier: MailboxPrimaryAddress
+        columnName: SenderFromAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

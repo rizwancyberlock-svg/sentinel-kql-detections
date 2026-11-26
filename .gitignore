@@ -1,0 +1,7 @@
+# build output
+tools/validator/bin/
+tools/validator/obj/
+# downloaded at build time (Microsoft package + schemas)
+tools/validator/.packages/
+.schemas/
+__pycache__/

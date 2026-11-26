@@ -1,0 +1,49 @@
+id: 88b0fcbf-4b97-52b3-82e1-3f25c3dd6ce9
+name: Endpoint - Unusually large print volume by one user
+description: |
+  A user printed 200+ pages within an hour (PrintService event 307). Covers 'printing large volumes of
+  sensitive data' - printing is an exfiltration channel that bypasses most network controls.
+
+  False positives: Finance and legal month-end printing. Requires the PrintService/Operational log to be collected on
+  print servers.
+severity: Low
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - Event
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+  - Collection
+relevantTechniques:
+  - T1020
+query: |
+  Event
+  | where Source == "Microsoft-Windows-PrintService" and EventID == 307
+  | extend Doc = extract(@'<Param2>([^<]*)<', 1, EventData),
+           PrintUser = extract(@'<Param3>([^<]*)<', 1, EventData),
+           Pages = toint(extract(@'<Param8>([^<]*)<', 1, EventData))
+  | summarize TotalPages = sum(Pages), Jobs = count(), Documents = make_set(Doc, 20) by Computer, PrintUser, bin(TimeGenerated, 1h)
+  | where TotalPages >= 200
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: PrintUser
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

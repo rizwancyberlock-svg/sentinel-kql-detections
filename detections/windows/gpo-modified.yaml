@@ -1,0 +1,48 @@
+id: 7b39c68e-ea9d-558c-80fa-0060dcf9efdd
+name: Windows - Group Policy object modified
+description: |
+  Directory Service change (5136) on a groupPolicyContainer object. Attackers with domain admin rights
+  push ransomware or disable defenses domain-wide through GPOs.
+
+  False positives: Normal GPO administration. Requires 'Audit Directory Service Changes' on DCs.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1484.001
+query: |
+  SecurityEvent
+  | where EventID == 5136
+  | extend ObjectClass = extract(@'<Data Name="ObjectClass">([^<]*)<', 1, EventData),
+           ObjectDN = extract(@'<Data Name="ObjectDN">([^<]*)<', 1, EventData),
+           AttributeName = extract(@'<Data Name="AttributeLDAPDisplayName">([^<]*)<', 1, EventData)
+  | where ObjectClass == "groupPolicyContainer"
+  | summarize Changes = count(), Attributes = make_set(AttributeName, 10) by bin(TimeGenerated, 10m), Computer, ObjectDN, Actor = SubjectUserName
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: Actor
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

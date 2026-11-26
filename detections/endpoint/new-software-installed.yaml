@@ -1,0 +1,46 @@
+id: 7930eb4b-e5a3-50b5-962d-d5473b8adf51
+name: Endpoint - Software installed on a server or remote-access tool installed anywhere
+description: |
+  MSI installation (MsiInstaller event 11707) on a server, or installation of a remote access tool
+  (AnyDesk, TeamViewer, ScreenConnect, Atera, RustDesk, Splashtop) on any machine. Covers 'new
+  software installations' without alerting on every workstation update.
+
+  False positives: Patch Tuesday on servers. The Computer name filter is a placeholder - replace it with a watchlist or
+  DeviceInfo server list.
+severity: Low
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - Event
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - CommandAndControl
+relevantTechniques:
+  - T1219
+  - T1072
+query: |
+  Event
+  | where EventLog == "Application" and Source == "MsiInstaller" and EventID == 11707
+  | extend Product = extract(@"Product:\s*([^-]+?)\s*--", 1, RenderedDescription)
+  | extend RemoteAccessTool = Product has_any ("AnyDesk", "TeamViewer", "ScreenConnect", "ConnectWise", "Atera", "RustDesk", "Splashtop", "NetSupport", "Remote Utilities", "Ammyy", "LogMeIn", "GoTo")
+  | where RemoteAccessTool or Computer has_any ("srv", "server", "dc", "sql", "exch")
+  | project TimeGenerated, Computer, UserName, Product, RemoteAccessTool
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

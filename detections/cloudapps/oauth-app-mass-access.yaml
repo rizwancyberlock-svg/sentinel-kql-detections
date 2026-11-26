@@ -1,0 +1,43 @@
+id: 9739340f-6663-5e01-8988-8866b7f43c2d
+name: Defender for Cloud Apps - OAuth app reading many mailboxes or files
+description: |
+  A single OAuth application (by application id) accesses data on behalf of 10+ different users within
+  an hour. Covers 'business email compromise via OAuth app' and illicit consent abuse after the grant.
+
+  False positives: Backup, archiving and e-discovery apps. Allowlist their app ids.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - CloudAppEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+relevantTechniques:
+  - T1528
+  - T1114.002
+query: |
+  CloudAppEvents
+  | where ActionType in ("MailItemsAccessed", "FileAccessed", "FileDownloaded")
+  | extend OAuthAppId = tostring(RawEventData.AppId)
+  | where isnotempty(OAuthAppId)
+  | summarize Users = dcount(AccountId), Events = count(), SampleUsers = make_set(AccountDisplayName, 10) by OAuthAppId, Application, bin(TimeGenerated, 1h)
+  | where Users >= 10
+entityMappings:
+  - entityType: CloudApplication
+    fieldMappings:
+      - identifier: AppId
+        columnName: OAuthAppId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

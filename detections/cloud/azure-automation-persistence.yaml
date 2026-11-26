@@ -1,0 +1,53 @@
+id: 25394613-f59e-5fe3-a136-ae9ad03160e7
+name: Azure - Automation runbook, Logic App or Function code changed
+description: |
+  Automation runbooks, Logic App workflows and Function code run with managed identities that are
+  often highly privileged. Modifying them is a stealthy way to execute code and persist in the cloud -
+  covers 'suspicious Logic Apps / Function operations' and 'cloud workload implants'.
+
+  False positives: Developers editing automation in the portal. Production changes should come from pipelines (service
+  principals are excluded).
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - Execution
+relevantTechniques:
+  - T1648
+  - T1651
+query: |
+  AzureActivity
+  | where OperationNameValue in~ ("MICROSOFT.AUTOMATION/AUTOMATIONACCOUNTS/RUNBOOKS/WRITE", "MICROSOFT.AUTOMATION/AUTOMATIONACCOUNTS/RUNBOOKS/DRAFT/WRITE", "MICROSOFT.AUTOMATION/AUTOMATIONACCOUNTS/RUNBOOKS/PUBLISH/ACTION", "MICROSOFT.AUTOMATION/AUTOMATIONACCOUNTS/WEBHOOKS/WRITE", "MICROSOFT.LOGIC/WORKFLOWS/WRITE", "MICROSOFT.WEB/SITES/FUNCTIONS/WRITE", "MICROSOFT.WEB/SITES/EXTENSIONS/WRITE")
+  | where ActivityStatusValue in~ ("Success", "Succeeded", "Start", "Started")
+  | where Caller has "@"
+  | project TimeGenerated, OperationNameValue, Caller, CallerIpAddress, _ResourceId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: _ResourceId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

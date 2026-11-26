@@ -1,0 +1,53 @@
+id: d526eb33-1dc7-59b1-9e7b-d8331a1cd0c6
+name: Entra ID - Repeated failed sign-ins for an admin account
+description: |
+  Five or more failed sign-ins in 30 minutes for an account that holds a directory role. Attacks on
+  admins deserve a lower threshold than regular users.
+
+  False positives: Admins with a stale password on a second device. Requires UEBA (IdentityInfo).
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+      - IdentityInfo
+queryFrequency: 30m
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1110
+query: |
+  let admins =
+      IdentityInfo
+      | where TimeGenerated > ago(14d)
+      | where array_length(AssignedRoles) > 0
+      | distinct AccountUPN = tolower(AccountUPN);
+  SigninLogs
+  | where TimeGenerated > ago(30m)
+  | where ResultType in ("50126", "50053", "500121")
+  | where tolower(UserPrincipalName) in (admins)
+  | summarize Failures = count(), IPs = make_set(IPAddress, 10), Codes = make_set(ResultType, 5) by UserPrincipalName
+  | where Failures >= 5
+  | extend FirstIP = tostring(IPs[0])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: FirstIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

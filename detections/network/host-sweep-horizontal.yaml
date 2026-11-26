@@ -1,0 +1,42 @@
+id: a94849eb-f64e-5bb4-a20b-69d967904136
+name: Network - Horizontal sweep of many hosts on one port
+description: |
+  One internal source connects to 50+ distinct hosts on the same port in 10 minutes. Worm-like spread,
+  SMB/RDP sweeps and ransomware staging look like this.
+
+  False positives: Monitoring, backup and patch servers.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: CEF
+    dataTypes:
+      - CommonSecurityLog
+queryFrequency: 10m
+queryPeriod: 10m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Discovery
+  - LateralMovement
+relevantTechniques:
+  - T1046
+  - T1018
+query: |
+  CommonSecurityLog
+  | where ipv4_is_private(SourceIP) and ipv4_is_private(DestinationIP)
+  | summarize Hosts = dcount(DestinationIP), SampleHosts = make_set(DestinationIP, 20) by SourceIP, DestinationPort, bin(TimeGenerated, 10m)
+  | where Hosts >= 50
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

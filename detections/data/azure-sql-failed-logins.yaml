@@ -1,0 +1,45 @@
+id: 53003f98-55db-5cbc-aeb6-c56e0490f01a
+name: Database - Burst of failed Azure SQL logins
+description: |
+  20+ failed authentication attempts against an Azure SQL database from one client IP in an hour (SQL
+  auditing). Covers 'failed access to secure databases' and 'unauthorised access to critical
+  databases'.
+
+  False positives: Applications deployed with wrong connection strings.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureSql
+    dataTypes:
+      - AzureDiagnostics
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1110
+query: |
+  AzureDiagnostics
+  | where Category == "SQLSecurityAuditEvents"
+  | extend ActionName = tostring(column_ifexists("action_name_s", "")), Succeeded = tostring(column_ifexists("succeeded_s", "")),
+           ClientIP = tostring(column_ifexists("client_ip_s", "")), Principal = tostring(column_ifexists("server_principal_name_s", "")),
+           Db = tostring(column_ifexists("database_name_s", ""))
+  | where ActionName has "AUTHENTICATION FAILED" or (ActionName has "AUTHENTICATION" and Succeeded == "false")
+  | summarize Failures = count(), Principals = make_set(Principal, 10), Databases = make_set(Db, 5) by ClientIP, Resource, bin(TimeGenerated, 1h)
+  | where Failures >= 20
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ClientIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,47 @@
+id: 366e03c6-a65f-57dd-9e8d-8585e4f2c888
+name: AWS - Root account activity or console login without MFA
+description: |
+  Any activity by the root user, or a successful console login with MFAUsed = No. Root should be
+  locked away; IAM users without MFA are the easiest AWS foothold.
+
+  False positives: SSO (IAM Identity Center) federated logins can show MFAUsed=No because MFA happened at the IdP -
+  exclude federated sessions if so.
+severity: High
+requiredDataConnectors:
+  - connectorId: AWS
+    dataTypes:
+      - AWSCloudTrail
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1078.004
+query: |
+  AWSCloudTrail
+  | where UserIdentityType == "Root" and EventName !in ("ConsoleLogin") and isempty(ErrorCode)
+      or (EventName == "ConsoleLogin" and ResponseElements has "Success" and AdditionalEventData has @'"MFAUsed":"No"')
+  | extend Finding = iff(UserIdentityType == "Root", "Root activity", "Console login without MFA")
+  | project TimeGenerated, Finding, EventName, UserIdentityArn, UserIdentityUserName, SourceIpAddress, RecipientAccountId, UserAgent
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: UserIdentityArn
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

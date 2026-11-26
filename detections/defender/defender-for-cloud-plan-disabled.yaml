@@ -1,0 +1,52 @@
+id: cea73627-dfdf-5b24-9cb6-1996aa1c2ba3
+name: Defender for Cloud - Protection plan disabled on a subscription
+description: |
+  A Defender for Cloud plan was switched to the Free tier (Microsoft.Security/pricings/write with
+  pricingTier Free). Attackers with Owner rights turn off workload protection before mining crypto or
+  dumping data.
+
+  False positives: Planned cost decisions. Any change here should be approved by security.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+relevantTechniques:
+  - T1562.001
+query: |
+  AzureActivity
+  | where OperationNameValue =~ "MICROSOFT.SECURITY/PRICINGS/WRITE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | extend Body = tostring(parse_json(tostring(Properties_d)).requestbody)
+  | where Body has "Free"
+  | extend Plan = tostring(split(_ResourceId, "/")[-1])
+  | project TimeGenerated, Caller, CallerIpAddress, SubscriptionId, Plan, Body, _ResourceId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: _ResourceId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

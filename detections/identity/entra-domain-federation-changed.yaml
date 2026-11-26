@@ -1,0 +1,48 @@
+id: cbd07700-093f-5ec5-8031-82e4bc353d74
+name: Entra ID - Domain added, verified or federation settings changed
+description: |
+  Changes to tenant domains or their federation (authentication) settings. A malicious federated
+  domain lets an attacker mint tokens for any user (Golden SAML / APT29 technique).
+
+  False positives: Planned domain onboarding. Federation changes should be extremely rare.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - DefenseEvasion
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1484.002
+query: |
+  AuditLogs
+  | where OperationName in ("Set domain authentication", "Set federation settings on domain", "Add unverified domain", "Verify domain", "Add verified domain", "Update domain")
+  | extend Domain = tostring(TargetResources[0].displayName),
+           Actor = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),
+           ActorIP = tostring(InitiatedBy.user.ipAddress)
+  | project TimeGenerated, OperationName, Result, Domain, Actor, ActorIP, CorrelationId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Actor
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ActorIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

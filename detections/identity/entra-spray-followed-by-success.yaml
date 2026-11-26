@@ -1,0 +1,62 @@
+id: fcada99b-dca3-5b19-bf8e-dc5d81e0b408
+name: Entra ID - Successful sign-in from an IP that just password-sprayed
+description: |
+  An IP that failed against 10+ accounts then produces a hit within the next hour: a successful sign-
+  in, or a correct password that was only stopped by password expiry, MFA or Conditional Access. In
+  every case the attacker now holds a valid password - reset it even if MFA blocked the login.
+
+  False positives: Rare. A legitimate user behind the same NAT as an attacker can trigger it; confirm with the user and
+  the device.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 1h
+queryPeriod: 2h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+  - InitialAccess
+relevantTechniques:
+  - T1110.003
+  - T1078.004
+query: |
+  let sprayers =
+      SigninLogs
+      | where TimeGenerated > ago(2h)
+      | where ResultType in ("50126", "50053")
+      | summarize SprayedUsers = dcount(UserPrincipalName), SprayStart = min(TimeGenerated) by IPAddress
+      | where SprayedUsers >= 10;
+  // A "hit" is a full success (0), or the correct password on an expired account (50055),
+  // or a correct password stopped only by MFA / Conditional Access (50074, 53003).
+  SigninLogs
+  | where TimeGenerated > ago(1h)
+  | where ResultType in ("0", "50055", "50074", "53003")
+  | join kind=inner sprayers on IPAddress
+  | where TimeGenerated > SprayStart
+  | extend HitType = case(ResultType == "0", "Signed in",
+                          ResultType == "50055", "Correct password (expired)",
+                          ResultType == "50074", "Correct password (blocked by MFA)",
+                          "Correct password (blocked by Conditional Access)")
+  | project TimeGenerated, UserPrincipalName, IPAddress, HitType, ResultType, SprayedUsers, AppDisplayName, Location, ClientAppUsed, UserAgent
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

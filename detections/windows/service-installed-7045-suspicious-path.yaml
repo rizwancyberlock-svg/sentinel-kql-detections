@@ -1,0 +1,49 @@
+id: c733dec0-a9a1-5b71-a19e-73cfde06e2de
+name: Windows - Suspicious service install (System log 7045)
+description: |
+  Same logic as the 4697 rule, but using System log event 7045 from the Service Control Manager. 4697
+  needs 'Audit Security System Extension' enabled, which most environments never turn on; 7045 is
+  logged by default on every Windows host, so this is usually the rule that actually fires.
+
+  False positives: Vendor installers staging binaries in ProgramData and some RMM agents. Check the signer of
+  ImagePath; PsExec-style random service names with cmd.exe /c are almost always malicious.
+severity: High
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - Event
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1543.003
+  - T1569.002
+query: |
+  Event
+  | where EventLog == "System" and Source == "Service Control Manager" and EventID == 7045
+  | extend
+      ServiceName = extract(@'<Data Name="ServiceName">([^<]*)<', 1, EventData),
+      ImagePath = extract(@'<Data Name="ImagePath">([^<]*)<', 1, EventData),
+      ServiceAccount = extract(@'<Data Name="AccountName">([^<]*)<', 1, EventData),
+      StartType = extract(@'<Data Name="StartType">([^<]*)<', 1, EventData)
+  | where ImagePath has_any (@"\Temp\", @"\AppData\", @"\ProgramData\", @"\Users\Public\", "cmd.exe /c", "cmd /c", "powershell", "%COMSPEC%", @"\\127.0.0.1\", "ADMIN$")
+  | project TimeGenerated, Computer, ServiceName, ImagePath, ServiceAccount, StartType
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

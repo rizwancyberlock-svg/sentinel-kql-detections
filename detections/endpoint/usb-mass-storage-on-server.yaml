@@ -1,0 +1,54 @@
+id: 9d8f290c-bf89-5ab5-a618-1d3c0b601084
+name: Endpoint - USB mass storage mounted on a server or critical device
+description: |
+  A removable drive was mounted on a server. Covers 'USB device usage on critical systems' - on
+  servers there is rarely a legitimate reason, and USB is both a malware vector and an exfiltration
+  path.
+
+  False positives: Datacenter staff using USB installers. Block with Defender device control and alert on exceptions.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceEvents
+      - DeviceInfo
+queryFrequency: 1h
+queryPeriod: 1d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+  - InitialAccess
+relevantTechniques:
+  - T1052.001
+  - T1091
+query: |
+  let servers = DeviceInfo
+      | where TimeGenerated > ago(1d)
+      | where DeviceType == "Server" or OSPlatform has "Server"
+      | distinct DeviceId;
+  DeviceEvents
+  | where TimeGenerated > ago(1h)
+  | where ActionType == "UsbDriveMounted"
+  | where DeviceId in (servers)
+  | extend Product = tostring(parse_json(AdditionalFields).ProductName), Serial = tostring(parse_json(AdditionalFields).SerialNumber), DriveLetter = tostring(parse_json(AdditionalFields).DriveLetter)
+  | project TimeGenerated, DeviceName, InitiatingProcessAccountName, Product, Serial, DriveLetter
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

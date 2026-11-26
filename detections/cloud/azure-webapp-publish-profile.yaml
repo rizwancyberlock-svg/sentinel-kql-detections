@@ -1,0 +1,46 @@
+id: d8a38866-b9b2-53be-b3b6-9c0922afc330
+name: Azure - App Service / Function publishing credentials or app settings read
+description: |
+  Publishing profile (publishxml), deployment credentials or application settings (which often contain
+  connection strings and API keys) were read. A quick way to steal secrets from Function Apps and Web
+  Apps.
+
+  False positives: Developers deploying from Visual Studio download publish profiles. Alert when Apps >= 3 or the
+  caller is not in the app team.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1552.001
+query: |
+  AzureActivity
+  | where OperationNameValue in~ ("MICROSOFT.WEB/SITES/PUBLISHXML/ACTION", "MICROSOFT.WEB/SITES/CONFIG/LIST/ACTION", "MICROSOFT.WEB/SITES/SLOTS/PUBLISHXML/ACTION", "MICROSOFT.WEB/SITES/HOST/LISTKEYS/ACTION", "MICROSOFT.WEB/SITES/FUNCTIONS/LISTKEYS/ACTION")
+  | where ActivityStatusValue in~ ("Success", "Succeeded", "Start", "Started")
+  | summarize Apps = dcount(_ResourceId), AppList = make_set(_ResourceId, 10), Operations = make_set(OperationNameValue, 5) by Caller, CallerIpAddress, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,46 @@
+id: a839fee4-46fb-515d-99fd-c1689db121a8
+name: Defender for Endpoint - Access to an unsanctioned (shadow IT) app blocked
+description: |
+  Network protection blocked a connection because Defender for Cloud Apps marked the destination app
+  as unsanctioned. Shows who keeps trying to use shadow IT - the 'shadow IT detection' and 'access to
+  unauthorised applications' use cases.
+
+  False positives: Informational by design. Use it to drive conversations with business units rather than incidents.
+severity: Low
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceEvents
+queryFrequency: 1d
+queryPeriod: 1d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+relevantTechniques:
+  - T1567
+query: |
+  DeviceEvents
+  | where ActionType == "ExploitGuardNetworkProtectionBlocked"
+  | extend Fields = parse_json(AdditionalFields)
+  | where tostring(Fields.ResponseCategory) == "CustomPolicy"
+  | summarize Blocks = count(), Urls = make_set(RemoteUrl, 20) by DeviceName, InitiatingProcessAccountName, InitiatingProcessFileName
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

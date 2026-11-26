@@ -1,0 +1,46 @@
+id: 856669ef-a07e-5eb1-a80f-3852201f89d8
+name: Endpoint - Suspicious process opening a handle to LSASS
+description: |
+  A process that is not a known security or system component opens LSASS (OpenProcessApiCall).
+  Credential theft tools (Mimikatz, nanodump, procdump, custom loaders) all need this handle.
+
+  False positives: Third-party AV/EDR, password managers and backup agents. Add them to the allow list by path, not
+  only name.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1003.001
+query: |
+  let allowed = dynamic(["MsMpEng.exe", "MsSense.exe", "SenseIR.exe", "SenseNdr.exe", "csrss.exe", "wininit.exe", "services.exe", "svchost.exe", "lsm.exe", "wmiprvse.exe", "taskmgr.exe", "procexp64.exe", "MRT.exe", "vmtoolsd.exe"]);
+  DeviceEvents
+  | where ActionType == "OpenProcessApiCall" and FileName =~ "lsass.exe"
+  | where InitiatingProcessFileName !in~ (allowed)
+  | summarize Count = count(), CommandLines = make_set(InitiatingProcessCommandLine, 5) by DeviceName, InitiatingProcessFileName, InitiatingProcessFolderPath, InitiatingProcessAccountName, bin(TimeGenerated, 1h)
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

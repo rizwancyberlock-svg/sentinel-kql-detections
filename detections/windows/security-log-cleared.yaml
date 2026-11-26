@@ -1,0 +1,52 @@
+id: 97ae638b-3239-5154-9701-20674bf602c2
+name: Windows - Event log cleared (Security, System or any other log)
+description: |
+  The Security log was cleared (1102) or any other Windows event log was cleared (System log event
+  104, e.g. after wevtutil cl). Attackers clear logs after hands-on-keyboard activity to remove
+  evidence; on a server this should essentially never happen.
+
+  False positives: Golden-image builds and lab resets. Exclude build servers by name.
+severity: High
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+      - Event
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+relevantTechniques:
+  - T1070.001
+query: |
+  // 1102 = Security log cleared (SecurityEvent). 104 = any other log cleared (System log, Event table).
+  union
+      (SecurityEvent
+      | where EventID == 1102
+      | project TimeGenerated, Computer, Account, ClearedLog = "Security"),
+      (Event
+      | where EventLog == "System" and Source == "Microsoft-Windows-Eventlog" and EventID == 104
+      | extend ClearedLog = extract(@'<Data Name="Channel">([^<]*)<', 1, EventData),
+               Account = strcat(extract(@'<Data Name="SubjectDomainName">([^<]*)<', 1, EventData), @"\", extract(@'<Data Name="SubjectUserName">([^<]*)<', 1, EventData))
+      | project TimeGenerated, Computer, Account, ClearedLog)
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Account
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

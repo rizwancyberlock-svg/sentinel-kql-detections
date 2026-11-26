@@ -1,0 +1,51 @@
+id: cd06f5ed-2027-5267-80ca-f537c62f851b
+name: Endpoint - Security or backup service stopped or deleted
+description: |
+  net/sc/Stop-Service/taskkill against Defender, EDR agents, backup (Veeam, Acronis, Windows Backup),
+  VSS or SQL writers. Ransomware precursor and covers 'access/tampering with backup servers'.
+
+  False positives: Planned backup maintenance. Several services stopped in one window by one account is a strong
+  ransomware signal.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 15m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+  - DefenseEvasion
+relevantTechniques:
+  - T1489
+  - T1562.001
+  - T1490
+query: |
+  let services = dynamic(["WinDefend", "Sense", "WdNisSvc", "csagent", "CSFalconService", "SentinelAgent", "SophosHealth", "veeam", "VeeamBackupSvc", "VeeamTransportSvc", "AcronisAgent", "wbengine", "VSS", "SQLWriter", "SQLSERVERAGENT", "MSSQLSERVER", "BackupExec", "MSExchangeIS"]);
+  DeviceProcessEvents
+  | where (FileName in~ ("net.exe", "net1.exe", "sc.exe") and ProcessCommandLine has_any ("stop", "delete", "config") )
+      or (FileName in~ ("powershell.exe", "pwsh.exe") and ProcessCommandLine has_any ("Stop-Service", "Set-Service"))
+      or (FileName =~ "taskkill.exe")
+  | where ProcessCommandLine has_any (services)
+  | summarize Commands = make_set(ProcessCommandLine, 20), Count = count() by DeviceName, AccountName, bin(TimeGenerated, 15m)
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

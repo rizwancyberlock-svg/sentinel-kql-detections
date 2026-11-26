@@ -1,0 +1,47 @@
+id: d48d2726-8ee1-5cb2-8956-27924f8a13f4
+name: Azure - Burst of authorization failures across many operations
+description: |
+  One caller gets AuthorizationFailed on 10+ different operations in an hour. A compromised identity
+  probing what it can do (e.g. with ROADtools, AzureHound or MicroBurst) looks like this - covers the
+  'failed Azure <service> operations' family.
+
+  False positives: Pipelines deployed with insufficient permissions - steady, repetitive and from known IPs.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Discovery
+relevantTechniques:
+  - T1526
+  - T1580
+query: |
+  AzureActivity
+  | where ActivityStatusValue in~ ("Failure", "Failed")
+  | where tostring(Properties_d) has "AuthorizationFailed" or ActivitySubstatusValue has "Forbidden"
+  | summarize Operations = dcount(OperationNameValue), OperationList = make_set(OperationNameValue, 20), Resources = dcount(_ResourceId) by Caller, CallerIpAddress, bin(TimeGenerated, 1h)
+  | where Operations >= 10
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

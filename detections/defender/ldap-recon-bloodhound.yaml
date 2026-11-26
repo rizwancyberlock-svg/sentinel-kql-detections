@@ -1,0 +1,52 @@
+id: f6169499-93f7-5b46-b47b-045ff85eee67
+name: Defender for Identity - LDAP reconnaissance typical of BloodHound / SharpHound
+description: |
+  LDAP queries recorded by Defender for Identity that enumerate admin groups, SPNs, delegation,
+  AdminSDHolder or trusts in bulk from one device. SharpHound and similar collectors produce exactly
+  this pattern.
+
+  False positives: Identity governance and PAM tools that inventory AD. Exclude their service accounts.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - IdentityQueryEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Discovery
+relevantTechniques:
+  - T1087.002
+  - T1069.002
+  - T1482
+query: |
+  IdentityQueryEvents
+  | where ActionType == "LDAP query"
+  | where Query has_any ("adminCount=1", "servicePrincipalName=*", "msDS-AllowedToDelegateTo", "userAccountControl:1.2.840.113556.1.4.803:=524288", "objectClass=trustedDomain", "msDS-AllowedToActOnBehalfOfOtherIdentity", "primaryGroupID=516", "objectClass=groupPolicyContainer")
+  | summarize Queries = count(), Patterns = make_set(Query, 10) by DeviceName, AccountUpn, IPAddress, bin(TimeGenerated, 1h)
+  | where Queries >= 5
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: AccountUpn
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

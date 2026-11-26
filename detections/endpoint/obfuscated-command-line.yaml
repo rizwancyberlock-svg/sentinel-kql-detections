@@ -1,0 +1,61 @@
+id: 05a76b1c-950a-5f90-a4fb-6d42f9a386c0
+name: Endpoint - Heavily obfuscated PowerShell or cmd command line
+description: |
+  Command lines showing classic obfuscation: caret/quote insertion in cmd, string reversal, char-code
+  concatenation, Invoke-Obfuscation tokens, -join of character arrays and long Base64 blobs.
+  Obfuscation by itself is rare in legitimate admin work.
+
+  False positives: Some security and deployment tools ship encoded scripts. Score >= 2 keeps single-feature noise out.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+  - Execution
+relevantTechniques:
+  - T1027
+  - T1059.001
+  - T1059.003
+query: |
+  DeviceProcessEvents
+  | where FileName in~ ("powershell.exe", "pwsh.exe", "cmd.exe")
+  | extend Cmd = ProcessCommandLine
+  | extend
+      CaretHeavy = countof(Cmd, "^") >= 8,
+      CharCodes = Cmd matches regex @"(?i)(\[char\]\s*\d{2,3}\s*\+?\s*){5,}",
+      JoinArray = Cmd matches regex @"(?i)-join\s*\(?\s*['""]?\s*\)?" and Cmd has "[",
+      Reversal = Cmd matches regex @"(?i)\[array\]::reverse|-split\s*''\s*\|\s*sort",
+      Tokens = Cmd has_any ("iex(", "IEX (", "&(gcm", ".(gcm", "$env:comspec[", "-bxor", "Invoke-Obfuscation", "FromBase64String"),
+      LongB64 = Cmd matches regex @"[A-Za-z0-9+/=]{300,}"
+  | extend Score = toint(CaretHeavy) + toint(CharCodes) + toint(JoinArray) + toint(Reversal) + toint(Tokens) + toint(LongB64)
+  | where Score >= 2
+  | project TimeGenerated, DeviceName, AccountName, FileName, ProcessCommandLine, InitiatingProcessFileName, Score
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+  - entityType: Process
+    fieldMappings:
+      - identifier: CommandLine
+        columnName: ProcessCommandLine
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

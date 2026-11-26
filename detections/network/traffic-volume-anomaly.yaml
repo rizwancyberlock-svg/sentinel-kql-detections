@@ -1,0 +1,49 @@
+id: e56fd714-b7fe-50bd-b7ce-e68a79d12768
+name: Network - Outbound traffic volume anomaly per host (time-series)
+description: |
+  Hourly outbound bytes per internal host are compared with that host's own 7-day pattern using
+  series_decompose_anomalies; strong positive outliers above 500 MB alert. Covers 'unusual traffic
+  spikes' with a per-host baseline instead of one global threshold.
+
+  False positives: Patch days and backups. The per-host baseline absorbs regular schedules after a week.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: CEF
+    dataTypes:
+      - CommonSecurityLog
+queryFrequency: 1h
+queryPeriod: 7d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Exfiltration
+relevantTechniques:
+  - T1048
+  - T1030
+query: |
+  let lookback = 7d;
+  let minBytes = 524288000;   // 500 MB in the anomalous hour
+  CommonSecurityLog
+  | where TimeGenerated > ago(lookback)
+  | where ipv4_is_private(SourceIP) and not(ipv4_is_private(DestinationIP))
+  | make-series Bytes = sum(SentBytes) default = 0 on TimeGenerated from ago(lookback) to now() step 1h by SourceIP
+  | extend (Anomalies, Score, Baseline) = series_decompose_anomalies(Bytes, 3.0, -1, "linefit")
+  | mv-expand TimeGenerated to typeof(datetime), Bytes to typeof(long), Anomalies to typeof(int), Score to typeof(double), Baseline to typeof(double)
+  | where TimeGenerated > ago(2h) and Anomalies == 1 and Bytes > minBytes
+  | extend SentMB = round(Bytes / 1048576.0, 1), BaselineMB = round(Baseline / 1048576.0, 1)
+  | project TimeGenerated, SourceIP, SentMB, BaselineMB, Score
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

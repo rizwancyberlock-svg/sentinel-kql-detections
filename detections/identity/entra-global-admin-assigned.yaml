@@ -1,0 +1,58 @@
+id: d55ed877-0757-546f-8268-4d2d547d71d8
+name: Entra ID - Privileged directory role assigned
+description: |
+  A user or service principal was added to a high-privilege directory role such as Global
+  Administrator or Privileged Role Administrator. Every one of these should map to an approved change.
+
+  False positives: Planned PIM activations and onboarding by the identity team. Correlate with your change or PIM
+  approval record. Permanent (non-PIM) Global Administrator assignments should almost never happen in
+  a mature tenant.
+severity: High
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AuditLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - PrivilegeEscalation
+  - Persistence
+relevantTechniques:
+  - T1098.003
+query: |
+  let privilegedRoles = dynamic(["Global Administrator", "Privileged Role Administrator", "Privileged Authentication Administrator", "Security Administrator", "Exchange Administrator", "Application Administrator", "Cloud Application Administrator", "Hybrid Identity Administrator"]);
+  // Direct assignments carry the role in modifiedProperties ("Role.DisplayName"), PIM operations
+  // carry it as a target resource displayName. Matching on the serialized targets covers both.
+  AuditLogs
+  | where OperationName has_any ("Add member to role", "Add eligible member to role")
+  | where Result == "success"
+  | extend TargetsText = tostring(TargetResources)
+  | where TargetsText has_any (privilegedRoles)
+  | extend RoleName = extract(strcat("(", strcat_array(privilegedRoles, "|"), ")"), 1, TargetsText)
+  | extend
+      Actor = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),
+      ActorIP = tostring(InitiatedBy.user.ipAddress),
+      TargetUser = extract(@'"userPrincipalName":"([^"]+)"', 1, TargetsText),
+      IsPim = OperationName has_any ("eligible", "PIM")
+  | project TimeGenerated, OperationName, IsPim, RoleName, Actor, ActorIP, TargetUser, CorrelationId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: TargetUser
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ActorIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

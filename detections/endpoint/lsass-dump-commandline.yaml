@@ -1,0 +1,49 @@
+id: 898dd2f8-9ff3-5230-ae50-a0f76dcefeb0
+name: Endpoint - LSASS memory dump via command line
+description: |
+  Command lines that dump LSASS: comsvcs.dll MiniDump, ProcDump against lsass, or Mimikatz sekurlsa
+  modules. A successful dump exposes hashes and Kerberos tickets for everyone logged on.
+
+  False positives: Authorised crash-dump collection by support or IR. Should always have a ticket.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceProcessEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1003.001
+query: |
+  DeviceProcessEvents
+  | where (ProcessCommandLine has "comsvcs" and ProcessCommandLine has_any ("MiniDump", "#24", "#+24"))
+      or (FileName in~ ("procdump.exe", "procdump64.exe") and ProcessCommandLine has "lsass")
+      or ProcessCommandLine has_any ("sekurlsa::logonpasswords", "sekurlsa::minidump")
+  | project TimeGenerated, DeviceName, AccountName, FileName, ProcessCommandLine, InitiatingProcessFileName, InitiatingProcessCommandLine, SHA256
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountName
+  - entityType: Process
+    fieldMappings:
+      - identifier: CommandLine
+        columnName: ProcessCommandLine
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

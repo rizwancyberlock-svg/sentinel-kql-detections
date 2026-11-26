@@ -1,0 +1,50 @@
+id: 487ad5c5-3460-5336-b31f-42a31bf96b6f
+name: Endpoint - Known vulnerable driver loaded (BYOVD)
+description: |
+  A driver commonly abused in 'bring your own vulnerable driver' attacks was loaded. Ransomware crews
+  use these signed-but-vulnerable drivers to kill EDR from the kernel (e.g. RTCore64, gdrv, dbutil,
+  aswArPot, Zemana, procexp152 copies).
+
+  False positives: Hardware utilities (RGB, overclocking, fan control) ship some of these drivers. Enable Microsoft's
+  vulnerable driver blocklist (HVCI) to prevent loading.
+severity: High
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - DeviceEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - PrivilegeEscalation
+  - DefenseEvasion
+relevantTechniques:
+  - T1068
+  - T1562.001
+  - T1014
+query: |
+  let vulnerableDrivers = dynamic(["rtcore64.sys", "rtcore32.sys", "gdrv.sys", "dbutil_2_3.sys", "dbutildrv2.sys", "asWArPot.sys", "aswvmm.sys", "zam64.sys", "zamguard64.sys", "iqvw64e.sys", "mhyprot2.sys", "kprocesshacker.sys", "procexp152.sys", "atszio64.sys", "winring0x64.sys", "ene.sys", "hw64.sys", "nvoclock.sys", "truesight.sys", "wfshbr64.sys"]);
+  DeviceEvents
+  | where ActionType == "DriverLoad"
+  | where FileName in~ (vulnerableDrivers)
+  | project TimeGenerated, DeviceName, FileName, FolderPath, SHA1, InitiatingProcessFileName, InitiatingProcessAccountName
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: DeviceName
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: InitiatingProcessAccountName
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection
