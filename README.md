@@ -114,6 +114,7 @@ Requires Python 3.10+ and the .NET 8 SDK.
 
 | Repo | What it does |
 |---|---|
+| [siem-onboarding-kit](https://github.com/rizwancyberlock-svg/siem-onboarding-kit) | Onboard the log sources these rules need, and size them |
 | [open-yaral-detections](https://github.com/rizwancyberlock-svg/open-yaral-detections) | The same depth for Google SecOps (YARA-L 2.0) |
 | [soc-triage-playbooks](https://github.com/rizwancyberlock-svg/soc-triage-playbooks) | Decision-tree playbooks for when these alerts fire |
 | [rosetta-siem](https://github.com/rizwancyberlock-svg/rosetta-siem) | Translate detections between YARA-L, KQL, SPL and AQL |
