@@ -1,5 +1,5 @@
 {
- "count": 191,
+ "count": 208,
  "rules": [
   {
    "name": "AWS - Permission enumeration (AccessDenied on many APIs)",
@@ -17,6 +17,24 @@
     "AWSCloudTrail"
    ],
    "description": "One identity hits AccessDenied/UnauthorizedOperation on 10+ different API calls within an hour - the fingerprint of stolen-key enumeration tools (Pacu, enumerate-iam, ScoutSuite with limited rights)."
+  },
+  {
+   "name": "AWS - Bedrock model access enabled or invocation logging probed (LLMjacking)",
+   "path": "detections/cloud/aws-bedrock-model-access-or-llmjacking.yaml",
+   "area": "cloud",
+   "severity": "High",
+   "tactics": [
+    "Impact",
+    "Discovery"
+   ],
+   "techniques": [
+    "T1496.004",
+    "T1526"
+   ],
+   "tables": [
+    "AWSCloudTrail"
+   ],
+   "description": "Bedrock model-access enablement (PutUseCaseForModelAccess, CreateFoundationModelAgreement, PutFoundationModelEntitlement), or GetModelInvocationLoggingConfiguration, the call attackers use to check whether prompts are logged before they resell access. Identities that never managed AI services doing this, especially from new IPs, indicate stolen keys being used to run paid models."
   },
   {
    "name": "AWS - CloudTrail, GuardDuty or Config logging disabled",
@@ -482,6 +500,24 @@
    "description": "A Network Security Group rule allowing inbound 22, 3389, 5985/5986 or * from 'Any', 'Internet' or 0.0.0.0/0. Covers 'configuration changes in cloud security groups' with the change that actually matters."
   },
   {
+   "name": "Azure - AI service keys listed or model deployment created by a new caller",
+   "path": "detections/cloud/azure-openai-keys-or-deployment-new-caller.yaml",
+   "area": "cloud",
+   "severity": "Medium",
+   "tactics": [
+    "CredentialAccess",
+    "Impact"
+   ],
+   "techniques": [
+    "T1552",
+    "T1496.004"
+   ],
+   "tables": [
+    "AzureActivity"
+   ],
+   "description": "listKeys / regenerateKey or deployments/write on Microsoft.CognitiveServices (Azure OpenAI / AI Foundry) by a caller that has not performed these operations in the last 14 days. Keys bypass Entra ID and are what LLMjacking crews steal to resell model access."
+  },
+  {
    "name": "Azure - Compute resources created outside business hours by a user",
    "path": "detections/cloud/azure-resource-created-outside-hours.yaml",
    "area": "cloud",
@@ -791,6 +827,24 @@
    "description": "Cloud app activity flagged by Defender for Cloud Apps as coming from an anonymous proxy or Tor, limited to admin operations or file downloads. Covers Tor / anonymizer access to SaaS."
   },
   {
+   "name": "GitHub - Repository made public, sensitive access change, or mass clone",
+   "path": "detections/cloudapps/github-repo-exposure-or-mass-clone.yaml",
+   "area": "cloudapps",
+   "severity": "Medium",
+   "tactics": [
+    "Collection",
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1213.003",
+    "T1567.001"
+   ],
+   "tables": [
+    "CloudAppEvents"
+   ],
+   "description": "Through the Defender for Cloud Apps GitHub connector: a repository visibility change, new deploy keys, personal access tokens or organization members, secret-scanning disabled, or one account cloning / downloading 25+ repositories in an hour. Source code and the secrets inside it are prime targets for both outsiders and departing insiders."
+  },
+  {
    "name": "Defender for Cloud Apps - Mass download from a cloud app",
    "path": "detections/cloudapps/mass-download-saas.yaml",
    "area": "cloudapps",
@@ -925,6 +979,58 @@
     "AzureDiagnostics"
    ],
    "description": "20+ failed authentication attempts against an Azure SQL database from one client IP in an hour (SQL auditing). Covers 'failed access to secure databases' and 'unauthorised access to critical databases'."
+  },
+  {
+   "name": "PAM - Bulk privileged password retrieval from the vault",
+   "path": "detections/data/pam-vault-bulk-password-retrieval.yaml",
+   "area": "data",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1555"
+   ],
+   "tables": [
+    "CommonSecurityLog"
+   ],
+   "description": "One vault user retrieved 20 or more different privileged credentials within an hour (CyberArk 'Retrieve password' and equivalent PAM events received as CEF). Bulk retrieval outside normal workflow is how attackers with a PAM foothold harvest every privileged account at once."
+  },
+  {
+   "name": "PAM - Vault policy, safe permission or session recording change",
+   "path": "detections/data/pam-vault-policy-or-safe-permission-change.yaml",
+   "area": "data",
+   "severity": "High",
+   "tactics": [
+    "Persistence",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1098",
+    "T1562"
+   ],
+   "tables": [
+    "CommonSecurityLog"
+   ],
+   "description": "Changes to the PAM vault's master policy, safe membership or permissions, or session recording settings (CyberArk and equivalent PAM events received as CEF). Attackers widen safe access to reach credentials, and disable recording to hide privileged sessions."
+  },
+  {
+   "name": "Defender for Cloud - AI workload threat (jailbreak, prompt injection, sensitive data exposure)",
+   "path": "detections/defender/ai-workload-threat-alert.yaml",
+   "area": "defender",
+   "severity": "Medium",
+   "tactics": [
+    "InitialAccess",
+    "Exfiltration"
+   ],
+   "techniques": [
+    "T1190",
+    "T1567"
+   ],
+   "tables": [
+    "SecurityAlert"
+   ],
+   "description": "Defender for Cloud AI threat protection alerts (alert types starting 'AI.'), or alerts naming jailbreak, prompt injection, credential theft or sensitive-data exposure on Azure AI deployments. These map to MITRE ATLAS AML.T0051 (LLM prompt injection) and AML.T0057 (LLM data leakage). Turn them into incidents so the triage playbook runs."
   },
   {
    "name": "Defender for Endpoint - High severity alert still open after one hour",
@@ -1866,6 +1972,24 @@
    "description": "SHA256 of a created file or launched process matches an active file-hash indicator in Sentinel threat intelligence. Covers 'file hashes matching known threats' and 'execution of known malware hashes'."
   },
   {
+   "name": "Endpoint - UAC bypass or service-account escalation to a SYSTEM shell",
+   "path": "detections/endpoint/uac-bypass-or-service-account-elevation.yaml",
+   "area": "endpoint",
+   "severity": "High",
+   "tactics": [
+    "PrivilegeEscalation",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1548.002",
+    "T1134.001"
+   ],
+   "tables": [
+    "DeviceProcessEvents"
+   ],
+   "description": "A shell or LOLBin started with High or System integrity from an auto-elevating Windows binary (fodhelper, computerdefaults, eventvwr, sdclt, wsreset, slui), or from a service identity such as IIS APPPOOL or MSSQL. These are the classic UAC-bypass and 'Potato' token-impersonation paths between initial access and credential theft."
+  },
+  {
    "name": "Endpoint - Unsigned executable launched from a user-writable folder",
    "path": "detections/endpoint/unsigned-binary-from-user-path.yaml",
    "area": "endpoint",
@@ -1993,6 +2117,57 @@
    "description": "WmiPrvSE.exe launched cmd, PowerShell or a script host - the footprint of wmiexec, CrackMapExec and other WMI-based lateral movement."
   },
   {
+   "name": "AD CS - Certificate issued with a requester-supplied SAN (ESC1)",
+   "path": "detections/identity/adcs-certificate-request-with-san.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "CredentialAccess",
+    "PrivilegeEscalation"
+   ],
+   "techniques": [
+    "T1649"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "A certificate request that carried a Subject Alternative Name (SAN:, upn=, dns=) was received or issued by the CA. When the requester can choose the subject, a normal user can obtain a certificate as a Domain Admin or a domain controller, and that certificate keeps working after password resets. Requires CA auditing (certsrv 'Issue and manage certificate requests', events 4886/4887)."
+  },
+  {
+   "name": "AD CS - Certificate template or CA security settings changed",
+   "path": "detections/identity/adcs-template-or-ca-security-changed.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "PrivilegeEscalation",
+    "Persistence"
+   ],
+   "techniques": [
+    "T1649",
+    "T1484"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "Certificate Services template or CA security changes (4899 template updated, 4900 template security updated, 4882 CA permissions changed, 4890 CA manager settings changed). Making a template enrollee- supplied-subject, or widening enrollment rights, turns it into an ESC1/ESC4 path to domain admin."
+  },
+  {
+   "name": "Active Directory - AS-REP issued without Kerberos pre-authentication",
+   "path": "detections/identity/asrep-roasting-no-preauth.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "CredentialAccess"
+   ],
+   "techniques": [
+    "T1558.004"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "Kerberos TGTs (4768) issued with PreAuthType 0, meaning the account does not require pre- authentication. Anyone can request these AS-REPs and crack them offline (AS-REP roasting). Several accounts from one source within the hour indicate tooling such as Rubeus asreproast or GetNPUsers."
+  },
+  {
    "name": "Entra ID - Sign-in from an anonymizing service (Tor, anonymous VPN)",
    "path": "detections/identity/entra-anonymous-ip-or-tor-sign-in.yaml",
    "area": "identity",
@@ -2111,6 +2286,24 @@
     "AuditLogs"
    ],
    "description": "Changes to Conditional Access can quietly exempt an attacker's account or location from MFA. Every change here deserves a second pair of eyes."
+  },
+  {
+   "name": "Entra ID - Device code flow sign-in by a user",
+   "path": "detections/identity/entra-device-code-sign-in.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "CredentialAccess",
+    "InitialAccess"
+   ],
+   "techniques": [
+    "T1528",
+    "T1566.002"
+   ],
+   "tables": [
+    "SigninLogs"
+   ],
+   "description": "A user completed a sign-in using the OAuth device code flow. Device code phishing tricks users into entering an attacker-generated code, so the attacker's device receives the tokens after the victim completes real MFA. Most users never need this flow. Block it with Conditional Access (Authentication flows) and allowlist the exceptions here."
   },
   {
    "name": "Entra ID - Domain added, verified or federation settings changed",
@@ -2550,6 +2743,76 @@
    "description": "A user account created directly in Entra ID by a person rather than by Entra Connect sync or your HR provisioning app. Backdoor accounts are usually created this way."
   },
   {
+   "name": "Active Directory - Kerberos delegation attribute modified (RBCD / constrained delegation)",
+   "path": "detections/identity/kerberos-delegation-attribute-modified.yaml",
+   "area": "identity",
+   "severity": "High",
+   "tactics": [
+    "PrivilegeEscalation",
+    "Persistence"
+   ],
+   "techniques": [
+    "T1098",
+    "T1550.003"
+   ],
+   "tables": [
+    "SecurityEvent"
+   ],
+   "description": "Directory change (5136) to msDS-AllowedToActOnBehalfOfOtherIdentity (resource-based constrained delegation) or msDS-AllowedToDelegateTo. Writing RBCD onto a computer object lets the writer impersonate any user to that machine. It is a common privilege-escalation step after NTLM relay. Requires 'Audit Directory Service Changes'."
+  },
+  {
+   "name": "Entra ID - Service principal or AI agent accessing a new resource from a new IP",
+   "path": "detections/identity/service-principal-new-resource-or-ip.yaml",
+   "area": "identity",
+   "severity": "Medium",
+   "tactics": [
+    "InitialAccess",
+    "Persistence"
+   ],
+   "techniques": [
+    "T1078.004"
+   ],
+   "tables": [
+    "AADServicePrincipalSignInLogs"
+   ],
+   "description": "A service principal (including AI agents, automation and integrations) signed in successfully to a resource from an IP address it has not used with that resource in the previous 14 days. Non-human identities are highly regular, so a new resource-and-IP combination is a strong signal of a leaked credential or a manipulated agent acting outside its scope."
+  },
+  {
+   "name": "VMware ESXi - Mass VM shutdown or encryption preparation from the shell",
+   "path": "detections/linux/esxi-mass-vm-power-off-from-shell.yaml",
+   "area": "linux",
+   "severity": "High",
+   "tactics": [
+    "Impact"
+   ],
+   "techniques": [
+    "T1529",
+    "T1486"
+   ],
+   "tables": [
+    "Syslog"
+   ],
+   "description": "Five or more VM power-off / kill commands (vim-cmd vmsvc/power.off, esxcli vm process kill) on one host inside 30 minutes, or execInstalledOnly being disabled so unsigned binaries can run. This is the step immediately before ESXi ransomware encrypts the .vmdk files."
+  },
+  {
+   "name": "VMware ESXi - SSH or ESXi Shell enabled, or lockdown mode disabled",
+   "path": "detections/linux/esxi-ssh-or-shell-enabled.yaml",
+   "area": "linux",
+   "severity": "High",
+   "tactics": [
+    "LateralMovement",
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1021.004",
+    "T1562.001"
+   ],
+   "tables": [
+    "Syslog"
+   ],
+   "description": "An ESXi host reported that SSH or the ESXi Shell was enabled, or lockdown mode was disabled. Hypervisor ransomware operators enable SSH on every host before powering off VMs and encrypting datastores. Requires ESXi syslog (hostd, vobd, shell) forwarded to the workspace."
+  },
+  {
    "name": "Linux - Repeated sudo failures or sudo to an interactive root shell",
    "path": "detections/linux/sudo-failures-and-root-shell.yaml",
    "area": "linux",
@@ -2580,6 +2843,23 @@
     "OfficeActivity"
    ],
    "description": "An 'Anyone with the link' sharing link was created. Anyone who obtains the URL can download the content without signing in - the M365 equivalent of a public bucket."
+  },
+  {
+   "name": "Microsoft 365 - eDiscovery / content search created, run or exported",
+   "path": "detections/m365/ediscovery-search-or-export.yaml",
+   "area": "m365",
+   "severity": "Medium",
+   "tactics": [
+    "Collection"
+   ],
+   "techniques": [
+    "T1114.002",
+    "T1213"
+   ],
+   "tables": [
+    "OfficeActivity"
+   ],
+   "description": "Purview content search or eDiscovery activity: searches created or started, search actions (export, purge) and export downloads. A content search can read every mailbox, site and Teams chat in the tenant. Compare the actor and keywords with open legal cases."
   },
   {
    "name": "SharePoint - Mass access to files on sensitive sites",
@@ -2797,6 +3077,21 @@
     "CommonSecurityLog"
    ],
    "description": "More than 1 GB sent from one internal host to one public IP within an hour, from firewall CEF logs. A simple, vendor-neutral exfiltration signal."
+  },
+  {
+   "name": "SIEM health - Security log source went silent",
+   "path": "detections/network/log-source-silent.yaml",
+   "area": "network",
+   "severity": "Medium",
+   "tactics": [
+    "DefenseEvasion"
+   ],
+   "techniques": [
+    "T1562.006",
+    "T1562.008"
+   ],
+   "tables": [],
+   "description": "A firewall, server or appliance that sent events during the last 24 hours has sent nothing for 2 hours. Silent sources blind every detection that depends on them: collectors fail, diagnostic settings get deleted, and attackers stop logging on purpose. Tier-0 and crown-jewel sources should be investigated as possible tampering."
   },
   {
    "name": "Network - Internal host resolves a domain never seen in the organization",

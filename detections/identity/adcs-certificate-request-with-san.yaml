@@ -1,0 +1,54 @@
+id: 1d7b0291-4757-5134-857d-2eb8e8608050
+name: AD CS - Certificate issued with a requester-supplied SAN (ESC1)
+description: |
+  A certificate request that carried a Subject Alternative Name (SAN:, upn=, dns=) was received or
+  issued by the CA. When the requester can choose the subject, a normal user can obtain a certificate
+  as a Domain Admin or a domain controller, and that certificate keeps working after password resets.
+  Requires CA auditing (certsrv 'Issue and manage certificate requests', events 4886/4887).
+
+  False positives: Web-server or other templates where the SAN is legitimately the requester's own DNS name. Compare
+  the SAN with the requester: a user requesting a SAN for another, privileged identity is the attack.
+severity: High
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+  - PrivilegeEscalation
+relevantTechniques:
+  - T1649
+query: |
+  SecurityEvent
+  | where EventID in (4886, 4887)
+  | extend Xml = parse_xml(EventData)
+  | mv-apply D = Xml.EventData.Data on (
+      summarize Requester = take_anyif(tostring(D["#text"]), tostring(D["@Name"]) == "Requester"),
+                Attributes = take_anyif(tostring(D["#text"]), tostring(D["@Name"]) == "Attributes"),
+                Subject = take_anyif(tostring(D["#text"]), tostring(D["@Name"]) == "Subject"),
+                RequestId = take_anyif(tostring(D["#text"]), tostring(D["@Name"]) == "RequestId"))
+  | where Attributes has_any ("SAN:", "upn=", "dns=")
+  | project TimeGenerated, Computer, EventID, RequestId, Requester, Subject, Attributes
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Requester
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

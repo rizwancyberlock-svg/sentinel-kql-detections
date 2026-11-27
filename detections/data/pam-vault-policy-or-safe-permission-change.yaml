@@ -1,0 +1,47 @@
+id: a69e214a-9bdf-5abb-ac3a-3213016a41f9
+name: PAM - Vault policy, safe permission or session recording change
+description: |
+  Changes to the PAM vault's master policy, safe membership or permissions, or session recording
+  settings (CyberArk and equivalent PAM events received as CEF). Attackers widen safe access to reach
+  credentials, and disable recording to hide privileged sessions.
+
+  False positives: Planned PAM administration by the PAM team. Require dual control for policy and recording changes.
+severity: High
+requiredDataConnectors:
+  - connectorId: CefAma
+    dataTypes:
+      - CommonSecurityLog
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Persistence
+  - DefenseEvasion
+relevantTechniques:
+  - T1098
+  - T1562
+query: |
+  CommonSecurityLog
+  | where DeviceVendor has_any ("Cyber-Ark", "CyberArk", "ARCON")
+  | where Activity has_any ("Master Policy", "Add Safe Member", "Update Safe Member", "Update Safe", "Delete Safe", "Recording", "Add User", "Update User", "Policy")
+  | project TimeGenerated, DeviceVendor, DeviceProduct, Activity, SourceUserName, DestinationUserName, SourceIP, DeviceCustomString1, AdditionalExtensions
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: SourceUserName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

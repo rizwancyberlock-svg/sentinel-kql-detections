@@ -1,0 +1,56 @@
+id: ab39d6e9-35b1-5d57-a43b-7ff655c68354
+name: Active Directory - Kerberos delegation attribute modified (RBCD / constrained delegation)
+description: |
+  Directory change (5136) to msDS-AllowedToActOnBehalfOfOtherIdentity (resource-based constrained
+  delegation) or msDS-AllowedToDelegateTo. Writing RBCD onto a computer object lets the writer
+  impersonate any user to that machine. It is a common privilege-escalation step after NTLM relay.
+  Requires 'Audit Directory Service Changes'.
+
+  False positives: AD administrators configuring delegation for documented applications. Every change should map to a
+  change ticket.
+severity: High
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - PrivilegeEscalation
+  - Persistence
+relevantTechniques:
+  - T1098
+  - T1550.003
+query: |
+  SecurityEvent
+  | where EventID == 5136
+  | where EventData has_any ("msDS-AllowedToActOnBehalfOfOtherIdentity", "msDS-AllowedToDelegateTo")
+  | extend Xml = parse_xml(EventData)
+  | mv-apply D = Xml.EventData.Data on (
+      summarize Attribute = take_anyif(tostring(D["#text"]), tostring(D["@Name"]) == "AttributeLDAPDisplayName"),
+                ObjectDN = take_anyif(tostring(D["#text"]), tostring(D["@Name"]) == "ObjectDN"),
+                OpType = take_anyif(tostring(D["#text"]), tostring(D["@Name"]) == "OperationType"))
+  | project TimeGenerated, Computer, SubjectUserName, SubjectDomainName, Attribute, ObjectDN, OpType
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: SubjectUserName
+      - identifier: NTDomain
+        columnName: SubjectDomainName
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

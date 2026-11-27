@@ -1,0 +1,43 @@
+id: 5e396caa-a066-5da0-b6f5-469125d8ab64
+name: Defender for Cloud - AI workload threat (jailbreak, prompt injection, sensitive data exposure)
+description: |
+  Defender for Cloud AI threat protection alerts (alert types starting 'AI.'), or alerts naming
+  jailbreak, prompt injection, credential theft or sensitive-data exposure on Azure AI deployments.
+  These map to MITRE ATLAS AML.T0051 (LLM prompt injection) and AML.T0057 (LLM data leakage). Turn
+  them into incidents so the triage playbook runs.
+
+  False positives: Red-team testing of AI applications. Coordinate tests with the SOC and tag them.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftDefenderForCloud
+    dataTypes:
+      - SecurityAlert
+queryFrequency: 15m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - Exfiltration
+relevantTechniques:
+  - T1190
+  - T1567
+query: |
+  SecurityAlert
+  | where AlertType startswith "AI." or AlertName has_any ("Jailbreak", "prompt injection", "Sensitive data exposure", "AI model", "wallet attack")
+  | project TimeGenerated, AlertName, AlertType, AlertSeverity, CompromisedEntity, ProviderName, Description, Entities
+entityMappings:
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: CompromisedEntity
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

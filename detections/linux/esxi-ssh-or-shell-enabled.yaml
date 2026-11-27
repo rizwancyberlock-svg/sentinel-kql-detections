@@ -1,0 +1,47 @@
+id: 09401f94-69b4-536d-98cc-7e29b0b8362d
+name: VMware ESXi - SSH or ESXi Shell enabled, or lockdown mode disabled
+description: |
+  An ESXi host reported that SSH or the ESXi Shell was enabled, or lockdown mode was disabled.
+  Hypervisor ransomware operators enable SSH on every host before powering off VMs and encrypting
+  datastores. Requires ESXi syslog (hostd, vobd, shell) forwarded to the workspace.
+
+  False positives: Vendor support or a documented maintenance window. SSH should be disabled again afterwards. Hosts
+  enabled at night, or many hosts at once, are the attack pattern.
+severity: High
+requiredDataConnectors:
+  - connectorId: Syslog
+    dataTypes:
+      - Syslog
+queryFrequency: 15m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - LateralMovement
+  - DefenseEvasion
+relevantTechniques:
+  - T1021.004
+  - T1562.001
+query: |
+  Syslog
+  | where SyslogMessage has_any ("SSH access has been enabled", "ESXi Shell access has been enabled", "TSM-SSH", "Lockdown mode disabled", "lockdown mode has been disabled")
+  | summarize Events = count(), Messages = make_set(SyslogMessage, 5) by Computer, HostIP
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: Computer
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: HostIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

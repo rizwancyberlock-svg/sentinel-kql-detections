@@ -1,0 +1,57 @@
+id: d1e12351-9c43-58b6-912a-34e154fdb1c7
+name: Azure - AI service keys listed or model deployment created by a new caller
+description: |
+  listKeys / regenerateKey or deployments/write on Microsoft.CognitiveServices (Azure OpenAI / AI
+  Foundry) by a caller that has not performed these operations in the last 14 days. Keys bypass Entra
+  ID and are what LLMjacking crews steal to resell model access.
+
+  False positives: New team members or pipelines deploying AI resources. Prefer Entra ID authentication and disable
+  local (key) auth.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActivity
+    dataTypes:
+      - AzureActivity
+queryFrequency: 1h
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+  - Impact
+relevantTechniques:
+  - T1552
+  - T1496.004
+query: |
+  let ops = dynamic(["MICROSOFT.COGNITIVESERVICES/ACCOUNTS/LISTKEYS/ACTION", "MICROSOFT.COGNITIVESERVICES/ACCOUNTS/REGENERATEKEY/ACTION", "MICROSOFT.COGNITIVESERVICES/ACCOUNTS/DEPLOYMENTS/WRITE"]);
+  let known = AzureActivity
+  | where TimeGenerated between (ago(14d) .. ago(1h)) and toupper(OperationNameValue) in (ops)
+  | distinct Caller;
+  AzureActivity
+  | where TimeGenerated > ago(1h) and toupper(OperationNameValue) in (ops)
+  | where ActivityStatusValue in ("Success", "Succeeded")
+  | where Caller !in (known)
+  | project TimeGenerated, Caller, CallerIpAddress, OperationNameValue, _ResourceId
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: Caller
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: CallerIpAddress
+  - entityType: AzureResource
+    fieldMappings:
+      - identifier: ResourceId
+        columnName: _ResourceId
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

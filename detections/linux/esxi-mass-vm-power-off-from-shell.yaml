@@ -1,0 +1,48 @@
+id: 80fa3125-e2e2-5be1-a610-cfb7bc3cc851
+name: VMware ESXi - Mass VM shutdown or encryption preparation from the shell
+description: |
+  Five or more VM power-off / kill commands (vim-cmd vmsvc/power.off, esxcli vm process kill) on one
+  host inside 30 minutes, or execInstalledOnly being disabled so unsigned binaries can run. This is
+  the step immediately before ESXi ransomware encrypts the .vmdk files.
+
+  False positives: Host evacuation scripts. Maintenance through vCenter normally uses vMotion, not shell power-offs.
+severity: High
+requiredDataConnectors:
+  - connectorId: Syslog
+    dataTypes:
+      - Syslog
+queryFrequency: 15m
+queryPeriod: 30m
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+relevantTechniques:
+  - T1529
+  - T1486
+query: |
+  Syslog
+  | where SyslogMessage has_any ("vmsvc/power.off", "vm process kill", "execInstalledOnly", "vmsvc/getallvms", "/tmp/")
+  | summarize PowerOffs = countif(SyslogMessage has_any ("power.off", "process kill")),
+      ExecPolicyChanged = countif(SyslogMessage has "execInstalledOnly"),
+      Sample = make_set(SyslogMessage, 10) by Computer, HostIP
+  | where PowerOffs >= 5 or ExecPolicyChanged > 0
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: Computer
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: HostIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

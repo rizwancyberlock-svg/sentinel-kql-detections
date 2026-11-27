@@ -1,0 +1,54 @@
+id: c51b1e1a-8203-5965-9464-ce8061a2ca35
+name: Entra ID - Device code flow sign-in by a user
+description: |
+  A user completed a sign-in using the OAuth device code flow. Device code phishing tricks users into
+  entering an attacker-generated code, so the attacker's device receives the tokens after the victim
+  completes real MFA. Most users never need this flow. Block it with Conditional Access
+  (Authentication flows) and allowlist the exceptions here.
+
+  False positives: Azure CLI / PowerShell device-code logins by engineers, and Teams Rooms or shared devices. Add them
+  to allowedUsers. AuthenticationProtocol / OriginalTransferMethod are newer SigninLogs columns.
+  Confirm they are populated in your workspace.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - SigninLogs
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+  - InitialAccess
+relevantTechniques:
+  - T1528
+  - T1566.002
+query: |
+  // Users and devices that legitimately use device code (Teams Rooms, CLI admins)
+  let allowedUsers = dynamic([]);
+  SigninLogs
+  | extend AuthProtocol = tostring(column_ifexists("AuthenticationProtocol", "")),
+           TransferMethod = tostring(column_ifexists("OriginalTransferMethod", ""))
+  | where AuthProtocol =~ "deviceCode" or TransferMethod =~ "deviceCodeFlow"
+  | where UserPrincipalName !in~ (allowedUsers)
+  | project TimeGenerated, UserPrincipalName, AppDisplayName, ResourceDisplayName, IPAddress, AutonomousSystemNumber, ResultType, UserAgent
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserPrincipalName
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

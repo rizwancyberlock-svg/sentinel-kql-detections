@@ -1,0 +1,46 @@
+id: 5f925514-04a5-5167-ba13-0baed67a7417
+name: Microsoft 365 - eDiscovery / content search created, run or exported
+description: |
+  Purview content search or eDiscovery activity: searches created or started, search actions (export,
+  purge) and export downloads. A content search can read every mailbox, site and Teams chat in the
+  tenant. Compare the actor and keywords with open legal cases.
+
+  False positives: Legal and compliance teams working active cases. Restrict eDiscovery roles with PIM so every use has
+  a justification.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: Office365
+    dataTypes:
+      - OfficeActivity
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+relevantTechniques:
+  - T1114.002
+  - T1213
+query: |
+  OfficeActivity
+  | where Operation in~ ("New-ComplianceSearch", "Start-ComplianceSearch", "New-ComplianceSearchAction", "SearchCreated", "SearchStarted", "SearchExported", "SearchExportDownloaded", "SearchPreviewed")
+  | project TimeGenerated, UserId, Operation, ClientIP, OfficeObjectId, Parameters
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: FullName
+        columnName: UserId
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: ClientIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,54 @@
+id: 58ce8c02-b26d-571c-bd50-0fcec65cfae5
+name: GitHub - Repository made public, sensitive access change, or mass clone
+description: |
+  Through the Defender for Cloud Apps GitHub connector: a repository visibility change, new deploy
+  keys, personal access tokens or organization members, secret-scanning disabled, or one account
+  cloning / downloading 25+ repositories in an hour. Source code and the secrets inside it are prime
+  targets for both outsiders and departing insiders.
+
+  False positives: Onboarding of new engineers, planned open-source releases, and CI identities that clone many
+  repositories. Exclude known CI accounts.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: MicrosoftThreatProtection
+    dataTypes:
+      - CloudAppEvents
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Collection
+  - Exfiltration
+relevantTechniques:
+  - T1213.003
+  - T1567.001
+query: |
+  CloudAppEvents
+  | where Application has "GitHub"
+  | summarize Clones = dcountif(ObjectName, ActionType has_any ("clone", "download")),
+      SensitiveActions = make_set_if(ActionType, ActionType has_any ("visibility", "access", "deploy_key", "personal_access_token", "add_member", "secret_scanning")),
+      Repos = make_set(ObjectName, 30), IPs = make_set(IPAddress, 10) by AccountDisplayName, AccountObjectId
+  | where Clones >= 25 or array_length(SensitiveActions) > 0
+  | extend FirstIP = tostring(IPs[0])
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: AccountDisplayName
+      - identifier: AadUserId
+        columnName: AccountObjectId
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: FirstIP
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

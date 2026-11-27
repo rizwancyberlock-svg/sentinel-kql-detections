@@ -1,0 +1,49 @@
+id: 61c5c24f-8087-596d-80af-08e9d5cc7238
+name: AWS - Bedrock model access enabled or invocation logging probed (LLMjacking)
+description: |
+  Bedrock model-access enablement (PutUseCaseForModelAccess, CreateFoundationModelAgreement,
+  PutFoundationModelEntitlement), or GetModelInvocationLoggingConfiguration, the call attackers use to
+  check whether prompts are logged before they resell access. Identities that never managed AI
+  services doing this, especially from new IPs, indicate stolen keys being used to run paid models.
+
+  False positives: The ML / platform team enabling models or configuring invocation logging. Expect a change ticket and
+  a known role.
+severity: High
+requiredDataConnectors:
+  - connectorId: AWS
+    dataTypes:
+      - AWSCloudTrail
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - Impact
+  - Discovery
+relevantTechniques:
+  - T1496.004
+  - T1526
+query: |
+  AWSCloudTrail
+  | where EventSource == "bedrock.amazonaws.com"
+  | where EventName in ("PutUseCaseForModelAccess", "CreateFoundationModelAgreement", "PutFoundationModelEntitlement", "GetModelInvocationLoggingConfiguration", "DeleteModelInvocationLoggingConfiguration")
+  | summarize Calls = count(), Events = make_set(EventName, 10), Regions = make_set(AWSRegion, 10) by UserIdentityArn, SourceIpAddress, UserAgent
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: UserIdentityArn
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIpAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

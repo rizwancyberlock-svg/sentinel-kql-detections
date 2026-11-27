@@ -4,11 +4,11 @@
 
 ### Production-grade detection library for Microsoft Sentinel and Defender XDR
 
-**191 analytics rules · 134 MITRE ATT&CK techniques · 33 data tables + ASIM · every query validated against Microsoft's Sentinel schemas on every commit**
+**208 analytics rules · 148 MITRE ATT&CK techniques · 33 data tables + ASIM · every query validated against Microsoft's Sentinel schemas on every commit**
 
 [![Validate](https://github.com/rizwancyberlock-svg/sentinel-kql-detections/actions/workflows/validate.yml/badge.svg)](https://github.com/rizwancyberlock-svg/sentinel-kql-detections/actions/workflows/validate.yml)
-![Rules](https://img.shields.io/badge/rules-191-blue)
-![ATT&CK](https://img.shields.io/badge/ATT%26CK-134%20techniques-red)
+![Rules](https://img.shields.io/badge/rules-208-blue)
+![ATT&CK](https://img.shields.io/badge/ATT%26CK-148%20techniques-red)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)
 
@@ -32,17 +32,17 @@ A detection library I built for SOC teams running **Microsoft Sentinel** with **
 
 | Area | Rules | Data sources |
 |---|---:|---|
-| 🔑 **Identity: Entra ID & Active Directory** | 33 | SigninLogs, AuditLogs, AADUserRiskEvents, AADServicePrincipalSignInLogs, IdentityInfo |
+| 🔑 **Identity: Entra ID & Active Directory (incl. AD CS, Kerberos, device code, service principals / AI agents)** | 39 | SigninLogs, AuditLogs, AADUserRiskEvents, AADServicePrincipalSignInLogs, SecurityEvent, IdentityInfo |
 | 🪟 **Windows** | 18 | SecurityEvent, Event (System, PowerShell, PrintService, Application) |
-| 💻 **Endpoint: Defender for Endpoint** | 41 | DeviceProcessEvents, DeviceEvents, DeviceFileEvents, DeviceNetworkEvents, DeviceRegistryEvents, DeviceFileCertificateInfo |
+| 💻 **Endpoint: Defender for Endpoint** | 42 | DeviceProcessEvents, DeviceEvents, DeviceFileEvents, DeviceNetworkEvents, DeviceRegistryEvents, DeviceFileCertificateInfo |
 | 📧 **Email: Defender for Office 365 & Exchange Online** | 14 | EmailEvents, EmailAttachmentInfo, EmailPostDeliveryEvents, UrlClickEvents, OfficeActivity |
-| 🗂️ **Microsoft 365: SharePoint, OneDrive, Teams, Power Automate** | 6 | OfficeActivity, CloudAppEvents |
-| ☁️ **Defender for Cloud Apps** | 5 | CloudAppEvents, DeviceEvents |
-| 🛡️ **Defender XDR: Cloud, Identity, Endpoint alerts** | 6 | SecurityAlert, AlertInfo, AlertEvidence, IdentityQueryEvents, AzureActivity |
-| 🌩️ **Cloud: Azure, AWS, Google Cloud** | 45 | AzureActivity, AzureDiagnostics, StorageBlobLogs, AzureDevOpsAuditing, AWSCloudTrail, GCPAuditLogs |
-| 🌐 **Network & web** | 18 | CommonSecurityLog (any CEF firewall/proxy), ASIM DNS (`_Im_Dns`), Application Gateway WAF, Threat Intelligence |
-| 🗄️ **Data: Azure SQL** | 4 | SQL auditing (AzureDiagnostics) |
-| 🐧 **Linux** | 1 (+3 in endpoint) | Syslog, Defender for Endpoint on Linux |
+| 🗂️ **Microsoft 365: SharePoint, OneDrive, Teams, Power Automate, eDiscovery** | 7 | OfficeActivity, CloudAppEvents |
+| ☁️ **Defender for Cloud Apps (incl. GitHub)** | 6 | CloudAppEvents, DeviceEvents |
+| 🛡️ **Defender XDR: Cloud (incl. AI threat protection), Identity, Endpoint alerts** | 7 | SecurityAlert, AlertInfo, AlertEvidence, IdentityQueryEvents, AzureActivity |
+| 🌩️ **Cloud: Azure, AWS, Google Cloud (incl. Bedrock / Azure OpenAI LLMjacking)** | 47 | AzureActivity, AzureDiagnostics, StorageBlobLogs, AzureDevOpsAuditing, AWSCloudTrail, GCPAuditLogs |
+| 🌐 **Network, web & SIEM health** | 19 | CommonSecurityLog (any CEF firewall/proxy), ASIM DNS (`_Im_Dns`), Application Gateway WAF, Threat Intelligence |
+| 🗄️ **Data: Azure SQL, PAM vaults** | 6 | SQL auditing (AzureDiagnostics), CyberArk / ARCON (CommonSecurityLog) |
+| 🐧 **Linux & VMware ESXi** | 3 (+3 in endpoint) | Syslog, Defender for Endpoint on Linux |
 
 Full list with ATT&CK links: **[docs/CATALOG.md](docs/CATALOG.md)**
 

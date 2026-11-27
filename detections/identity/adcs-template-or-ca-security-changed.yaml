@@ -1,0 +1,48 @@
+id: ff31764f-3ff6-514a-93e2-0ebc8bb0c8df
+name: AD CS - Certificate template or CA security settings changed
+description: |
+  Certificate Services template or CA security changes (4899 template updated, 4900 template security
+  updated, 4882 CA permissions changed, 4890 CA manager settings changed). Making a template enrollee-
+  supplied-subject, or widening enrollment rights, turns it into an ESC1/ESC4 path to domain admin.
+
+  False positives: Planned PKI changes by the PKI team. Require a change ticket for every template change.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - PrivilegeEscalation
+  - Persistence
+relevantTechniques:
+  - T1649
+  - T1484
+query: |
+  SecurityEvent
+  | where EventID in (4882, 4890, 4899, 4900)
+  | project TimeGenerated, Computer, EventID, Activity, SubjectUserName, SubjectDomainName, EventData
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: SubjectUserName
+      - identifier: NTDomain
+        columnName: SubjectDomainName
+  - entityType: Host
+    fieldMappings:
+      - identifier: FullName
+        columnName: Computer
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

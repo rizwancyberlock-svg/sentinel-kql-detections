@@ -1,0 +1,53 @@
+id: 89051263-f7e0-5e28-a4ae-b3d2a1882e51
+name: Entra ID - Service principal or AI agent accessing a new resource from a new IP
+description: |
+  A service principal (including AI agents, automation and integrations) signed in successfully to a
+  resource from an IP address it has not used with that resource in the previous 14 days. Non-human
+  identities are highly regular, so a new resource-and-IP combination is a strong signal of a leaked
+  credential or a manipulated agent acting outside its scope.
+
+  False positives: New deployments, scaling to new regions or egress IP changes. Expect noise for the first two weeks
+  after enabling, then tune by ServicePrincipalId.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: AzureActiveDirectory
+    dataTypes:
+      - AADServicePrincipalSignInLogs
+queryFrequency: 1h
+queryPeriod: 14d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - InitialAccess
+  - Persistence
+relevantTechniques:
+  - T1078.004
+query: |
+  let baseline = AADServicePrincipalSignInLogs
+  | where TimeGenerated between (ago(14d) .. ago(1h)) and ResultType == "0"
+  | distinct ServicePrincipalId, ResourceDisplayName, IPAddress;
+  AADServicePrincipalSignInLogs
+  | where TimeGenerated > ago(1h) and ResultType == "0"
+  | join kind=leftanti baseline on ServicePrincipalId, ResourceDisplayName, IPAddress
+  | summarize SignIns = count(), Resources = make_set(ResourceDisplayName, 10) by ServicePrincipalName, ServicePrincipalId, IPAddress
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: ServicePrincipalName
+      - identifier: AadUserId
+        columnName: ServicePrincipalId
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IPAddress
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

@@ -1,0 +1,44 @@
+id: 8790b21e-2bc6-5b69-9f6b-e07b8b03f60a
+name: SIEM health - Security log source went silent
+description: |
+  A firewall, server or appliance that sent events during the last 24 hours has sent nothing for 2
+  hours. Silent sources blind every detection that depends on them: collectors fail, diagnostic
+  settings get deleted, and attackers stop logging on purpose. Tier-0 and crown-jewel sources should
+  be investigated as possible tampering.
+
+  False positives: Decommissioned devices and planned maintenance. Keep a watchlist of retired sources and exclude it.
+severity: Medium
+requiredDataConnectors: []
+queryFrequency: 1h
+queryPeriod: 1d
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - DefenseEvasion
+relevantTechniques:
+  - T1562.006
+  - T1562.008
+query: |
+  let silence = 2h;
+  union
+      (CommonSecurityLog | summarize LastSeen = max(TimeGenerated) by Source = strcat(DeviceVendor, " ", DeviceProduct, " @ ", Computer), SourceTable = "CommonSecurityLog"),
+      (SecurityEvent | summarize LastSeen = max(TimeGenerated) by Source = Computer, SourceTable = "SecurityEvent"),
+      (Syslog | summarize LastSeen = max(TimeGenerated) by Source = Computer, SourceTable = "Syslog")
+  | where LastSeen < ago(silence)
+  | extend SilentHours = round(todouble(now() - LastSeen) / todouble(1h), 1)
+  | project Source, SourceTable, LastSeen, SilentHours
+entityMappings:
+  - entityType: Host
+    fieldMappings:
+      - identifier: HostName
+        columnName: Source
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection

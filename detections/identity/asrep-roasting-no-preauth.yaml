@@ -1,0 +1,52 @@
+id: d02fb8f7-0876-57c1-8013-4841ee33d699
+name: Active Directory - AS-REP issued without Kerberos pre-authentication
+description: |
+  Kerberos TGTs (4768) issued with PreAuthType 0, meaning the account does not require pre-
+  authentication. Anyone can request these AS-REPs and crack them offline (AS-REP roasting). Several
+  accounts from one source within the hour indicate tooling such as Rubeus asreproast or GetNPUsers.
+
+  False positives: Legacy Unix / Kerberos integrations configured without pre-auth. Document them, give them long
+  random passwords, and exclude their client IPs.
+severity: Medium
+requiredDataConnectors:
+  - connectorId: SecurityEvents
+    dataTypes:
+      - SecurityEvent
+queryFrequency: 1h
+queryPeriod: 1h
+triggerOperator: gt
+triggerThreshold: 0
+tactics:
+  - CredentialAccess
+relevantTechniques:
+  - T1558.004
+query: |
+  SecurityEvent
+  | where EventID == 4768
+  | extend Xml = parse_xml(EventData)
+  | mv-apply D = Xml.EventData.Data on (
+      summarize PreAuth = take_anyif(tostring(D["#text"]), tostring(D["@Name"]) == "PreAuthType"),
+                Etype = take_anyif(tostring(D["#text"]), tostring(D["@Name"]) == "TicketEncryptionType"))
+  | where PreAuth == "0"
+  | summarize Requests = count(), Accounts = make_set(TargetUserName, 50), AccountCount = dcount(TargetUserName),
+      EncryptionTypes = make_set(Etype, 5), DCs = make_set(Computer, 10) by IpAddress
+  | extend FirstAccount = tostring(Accounts[0])
+entityMappings:
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: IpAddress
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: FirstAccount
+version: 1.0.0
+kind: Scheduled
+metadata:
+  author:
+    name: Rizwan Ahmed
+  source:
+    kind: Community
+  categories:
+    domains:
+      - Security - Threat Protection
